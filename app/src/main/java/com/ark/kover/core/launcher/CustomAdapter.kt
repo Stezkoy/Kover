@@ -205,9 +205,16 @@ class CustomAdapter(
 
     private fun matches(file: File, base: String): Boolean {
         val name = file.nameWithoutExtension
-        return name.equals(base, ignoreCase = true) ||
-            name.startsWith("$base (", ignoreCase = true)
+        if (name.equals(base, ignoreCase = true)) return true
+        if (!name.startsWith("$base (", ignoreCase = true)) return false
+        val suffix = name.substring(base.length + 1) // "(2)"
+        return suffix.length >= 3 && suffix.startsWith("(") && suffix.endsWith(")") &&
+            suffix.substring(1, suffix.length - 1).all { it.isDigit() }
     }
+
+    private fun primaryCandidate(candidates: List<File>, base: String): File? =
+        candidates.firstOrNull { it.nameWithoutExtension.equals(base, ignoreCase = true) }
+            ?: candidates.minByOrNull { it.name.length }
 
     override suspend fun writeAsset(
         resolver: ContentResolver,
@@ -230,48 +237,35 @@ class CustomAdapter(
         val candidates = dir.listFiles { f -> f.isFile && matches(f, base) }
             ?.sortedBy { it.name }
             .orEmpty()
+        val primary = primaryCandidate(candidates, base)
 
         // Backups are optional (Settings -> Backups); off by default to save space.
         val backupEnabled = settings.settings.first().backupOnChange
 
         // Keep the ORIGINAL artwork as the backup: never overwrite an existing backup.
-        if (backupEnabled && candidates.isNotEmpty()) {
+        if (backupEnabled && primary != null) {
             val backupDir = File(root, ".kover-backup/$system/$kind")
             val hasBackup = backupDir.listFiles { f ->
-                f.isFile && f.name.startsWith(candidates.first().nameWithoutExtension)
+                f.isFile && f.nameWithoutExtension.equals(primary.nameWithoutExtension, ignoreCase = true)
             }?.isNotEmpty() == true
             if (!hasBackup) {
                 runCatching {
                     backupDir.mkdirs()
-                    val target = candidates.first()
-                    File(backupDir, target.name).writeBytes(target.readBytes())
+                    File(backupDir, primary.name).writeBytes(primary.readBytes())
                 }
             }
         }
 
-        when {
-            candidates.size == 1 -> {
-                val target = candidates.first()
-                if (target.extension.equals(ext, ignoreCase = true)) {
-                    target.writeBytes(fileBytes)
-                } else {
-                    target.delete()
-                    File(dir, "$base.$ext").writeBytes(fileBytes)
-                }
-            }
-            candidates.isEmpty() -> File(dir, "$base.$ext").writeBytes(fileBytes)
-            else -> {
-                var index = candidates.size + 1
-                var out = File(dir, "$base ($index).$ext")
-                while (out.exists()) {
-                    index++
-                    out = File(dir, "$base ($index).$ext")
-                }
-                out.writeBytes(fileBytes)
+        // One file per slot: write the new artwork first, then remove every old
+        // copy for this game (other extension, "(N)" duplicate, ...).
+        val target = File(dir, "$base.$ext")
+        target.writeBytes(fileBytes)
+        candidates.forEach { old ->
+            if (old.absolutePath != target.absolutePath && !old.delete()) {
+                android.util.Log.w("Custom", "cannot delete old asset: $old")
             }
         }
         android.util.Log.d("Custom", "asset written: media/$system/$kind/$base.$ext")
-        Unit
     }
 
     override suspend fun backupAsset(
@@ -284,10 +278,12 @@ class CustomAdapter(
         val root = root(launcherDirUri) ?: return@withContext null
         val dir = File(root, "media/$system/$kind")
         val base = baseName(resolveFileName(system, gameName))
-        dir.listFiles { f -> f.isFile && matches(f, base) }
-            ?.sortedBy { it.name }
-            ?.firstOrNull()
-            ?.readBytes()
+        primaryCandidate(
+            dir.listFiles { f -> f.isFile && matches(f, base) }
+                ?.sortedBy { it.name }
+                .orEmpty(),
+            base,
+        )?.readBytes()
     }
 
     override suspend fun restoreAsset(
@@ -302,9 +298,12 @@ class CustomAdapter(
         val dir = File(root, "media/$system/$kind")
         dir.mkdirs()
         val base = baseName(resolveFileName(system, gameName))
-        val existing = dir.listFiles { f -> f.isFile && matches(f, base) }
-            ?.sortedBy { it.name }
-            ?.firstOrNull()
+        val existing = primaryCandidate(
+            dir.listFiles { f -> f.isFile && matches(f, base) }
+                ?.sortedBy { it.name }
+                .orEmpty(),
+            base,
+        )
         if (existing != null) {
             existing.writeBytes(fileBytes)
         } else {

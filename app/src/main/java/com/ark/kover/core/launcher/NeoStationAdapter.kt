@@ -389,10 +389,26 @@ class NeoStationAdapter(
 
     private fun matches(file: File, base: String?, gameName: String): Boolean {
         val name = file.nameWithoutExtension
-        if (base != null && name.equals(base, ignoreCase = true)) return true
-        if (base != null && name.startsWith(base, ignoreCase = true)) return true
-        return name.startsWith(gameName, ignoreCase = true)
+        fun exactOrCopy(value: String): Boolean {
+            if (name.equals(value, ignoreCase = true)) return true
+            if (!name.startsWith("$value (", ignoreCase = true)) return false
+            val suffix = name.substring(value.length + 1) // "(2)"
+            return suffix.length >= 3 && suffix.startsWith("(") && suffix.endsWith(")") &&
+                suffix.substring(1, suffix.length - 1).all { it.isDigit() }
+        }
+        return (base != null && exactOrCopy(base)) || exactOrCopy(gameName)
     }
+
+    private fun primaryCandidate(
+        candidates: List<File>,
+        base: String,
+        gameName: String,
+    ): File? =
+        candidates.firstOrNull { it.nameWithoutExtension.equals(base, ignoreCase = true) }
+            ?: candidates.firstOrNull {
+                it.nameWithoutExtension.equals(gameName, ignoreCase = true)
+            }
+            ?: candidates.minByOrNull { it.name.length }
 
     override suspend fun writeAsset(
         resolver: ContentResolver,
@@ -431,48 +447,35 @@ class NeoStationAdapter(
         val candidates = dir.listFiles { f -> f.isFile && matches(f, base, gameName) }
             ?.sortedBy { it.name }
             .orEmpty()
+        val primary = primaryCandidate(candidates, base, gameName)
 
         // Backups are optional (Settings -> Backups); off by default to save space.
         val backupEnabled = settings.settings.first().backupOnChange
 
         // Keep the ORIGINAL artwork as the backup: never overwrite an existing backup.
-        if (backupEnabled && candidates.isNotEmpty()) {
+        if (backupEnabled && primary != null) {
             val backupDir = File(launcherDir, ".kover-backup/$system/$kind")
             val hasBackup = backupDir.listFiles { f ->
-                f.isFile && f.name.startsWith(candidates.first().nameWithoutExtension)
+                f.isFile && f.nameWithoutExtension.equals(primary.nameWithoutExtension, ignoreCase = true)
             }?.isNotEmpty() == true
             if (!hasBackup) {
                 runCatching {
                     backupDir.mkdirs()
-                    val target = candidates.first()
-                    File(backupDir, target.name).writeBytes(target.readBytes())
+                    File(backupDir, primary.name).writeBytes(primary.readBytes())
                 }
             }
         }
 
-        when {
-            candidates.size == 1 -> {
-                val target = candidates.first()
-                if (target.extension.equals(ext, ignoreCase = true)) {
-                    target.writeBytes(fileBytes)
-                } else {
-                    target.delete()
-                    File(dir, "$base.$ext").writeBytes(fileBytes)
-                }
-            }
-            candidates.isEmpty() -> File(dir, "$base.$ext").writeBytes(fileBytes)
-            else -> {
-                var index = candidates.size + 1
-                var out = File(dir, "$base ($index).$ext")
-                while (out.exists()) {
-                    index++
-                    out = File(dir, "$base ($index).$ext")
-                }
-                out.writeBytes(fileBytes)
+        // One file per slot: write the new artwork first, then remove every old
+        // copy for this game (other extension, "(N)" duplicate, ...).
+        val target = File(dir, "$base.$ext")
+        target.writeBytes(fileBytes)
+        candidates.forEach { old ->
+            if (old.absolutePath != target.absolutePath && !old.delete()) {
+                android.util.Log.w("NeoStation", "cannot delete old asset: $old")
             }
         }
         android.util.Log.d("NeoStation", "asset written: ${dir.parentFile?.name}/${dir.name}/$base.$ext")
-        Unit
     }
 
     override suspend fun backupAsset(
@@ -491,10 +494,13 @@ class NeoStationAdapter(
         val sysId = systemId(launcherDir, system) ?: return@withContext null
         val base = knownBaseName(launcherDir, sysId, gameName)
         val dir = File(launcherDir, "media/$sysId/$neoKind")
-        dir.listFiles { f -> f.isFile && matches(f, base, gameName) }
-            ?.sortedBy { it.name }
-            ?.firstOrNull()
-            ?.readBytes()
+        primaryCandidate(
+            dir.listFiles { f -> f.isFile && matches(f, base, gameName) }
+                ?.sortedBy { it.name }
+                .orEmpty(),
+            base ?: gameName,
+            gameName,
+        )?.readBytes()
     }
 
     override suspend fun restoreAsset(
@@ -528,9 +534,13 @@ class NeoStationAdapter(
         val base = knownBaseName(launcherDir, sysId, gameName) ?: gameName
         val dir = File(launcherDir, "media/$sysId/$neoKind")
         dir.mkdirs()
-        val existing = dir.listFiles { f -> f.isFile && matches(f, base, gameName) }
-            ?.sortedBy { it.name }
-            ?.firstOrNull()
+        val existing = primaryCandidate(
+            dir.listFiles { f -> f.isFile && matches(f, base, gameName) }
+                ?.sortedBy { it.name }
+                .orEmpty(),
+            base,
+            gameName,
+        )
         if (existing != null) {
             existing.writeBytes(fileBytes)
         } else {

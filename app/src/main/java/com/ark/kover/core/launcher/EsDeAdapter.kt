@@ -384,6 +384,29 @@ class EsDeAdapter @Inject constructor(
             .orEmpty()
     }
 
+    /** A media file belongs to this game: exact name, extension, region or copy suffix. */
+    private fun mediaMatches(fileName: String, gameName: String): Boolean {
+        if (!fileName.startsWith(gameName, ignoreCase = true)) return false
+        val rest = fileName.substring(gameName.length)
+        return rest.isEmpty() ||
+            rest.startsWith(".") ||
+            rest.startsWith(" (") ||
+            rest.startsWith(" [")
+    }
+
+    private fun mediaCandidates(kindDir: java.io.File, gameName: String): List<java.io.File> =
+        kindDir.listFiles { f -> f.isFile && mediaMatches(f.name, gameName) }
+            ?.sortedBy { it.name }
+            .orEmpty()
+
+    /** Prefer the canonical file over Kover's "(N)" copies when backing up. */
+    private fun primaryCandidate(
+        candidates: List<java.io.File>,
+        gameName: String,
+    ): java.io.File? =
+        candidates.firstOrNull { it.nameWithoutExtension.equals(gameName, ignoreCase = true) }
+            ?: candidates.minByOrNull { it.name.length }
+
     override suspend fun writeAsset(
         resolver: ContentResolver,
         launcherDirUri: Uri,
@@ -401,54 +424,40 @@ class EsDeAdapter @Inject constructor(
             .substringBefore('?')
             .ifBlank { extFromMime(asset.mime) }
 
-        val candidates = kindDir.listFiles { f -> f.isFile && f.name.startsWith(gameName) }
-            ?.sortedBy { it.name }
-            .orEmpty()
+        val candidates = mediaCandidates(kindDir, gameName)
+        val primary = primaryCandidate(candidates, gameName)
 
         // Backups are optional (Settings -> Backups); off by default to save space.
         val backupEnabled = settings.settings.first().backupOnChange
 
         // Keep the ORIGINAL artwork as the backup: never overwrite an existing backup.
         fun ensureBackup() {
-            if (!backupEnabled || candidates.isEmpty()) return
+            if (!backupEnabled || primary == null) return
             runCatching {
                 val backupDir = java.io.File(launcherDir, ".kover-backup/$system/$kind")
                 val hasBackup = backupDir.listFiles { f ->
-                    f.isFile && f.name.startsWith(candidates.first().nameWithoutExtension)
+                    f.isFile && f.nameWithoutExtension.equals(
+                        primary.nameWithoutExtension,
+                        ignoreCase = true,
+                    )
                 }?.isNotEmpty() == true
                 if (hasBackup) return
                 backupDir.mkdirs()
-                val target = candidates.first()
-                java.io.File(backupDir, target.name).writeBytes(target.readBytes())
+                java.io.File(backupDir, primary.name).writeBytes(primary.readBytes())
             }
         }
 
         ensureBackup()
 
-        // One existing file for this slot: it is "the" artwork, so replace it.
-        if (candidates.size == 1) {
-            val target = candidates.first()
-            if (target.extension.equals(ext, ignoreCase = true)) {
-                target.writeBytes(fileBytes)
-            } else {
-                target.delete()
-                java.io.File(kindDir, "$gameName.$ext").writeBytes(fileBytes)
+        // One file per slot: write the new artwork first, then remove every old
+        // copy for this game (other extension, "(N)" duplicate, ...).
+        val target = java.io.File(kindDir, "$gameName.$ext")
+        target.writeBytes(fileBytes)
+        candidates.forEach { old ->
+            if (old.absolutePath != target.absolutePath && !old.delete()) {
+                android.util.Log.w("EsDeAdapter", "cannot delete old asset: $old")
             }
-            return
         }
-        // Nothing yet: create the canonical name.
-        if (candidates.isEmpty()) {
-            java.io.File(kindDir, "$gameName.$ext").writeBytes(fileBytes)
-            return
-        }
-        // Several files (e.g. screenshots): add one more instead of destroying the set.
-        var index = candidates.size + 1
-        var out = java.io.File(kindDir, "$gameName ($index).$ext")
-        while (out.exists()) {
-            index++
-            out = java.io.File(kindDir, "$gameName ($index).$ext")
-        }
-        out.writeBytes(fileBytes)
     }
 
     override suspend fun backupAsset(
@@ -460,7 +469,7 @@ class EsDeAdapter @Inject constructor(
     ): ByteArray? {
         val launcherDir = resolveToUriFile(launcherDirUri) ?: return null
         val kindDir = java.io.File(launcherDir, "downloaded_media/$system/$kind")
-        val file = kindDir.listFiles { f -> f.isFile && f.name.startsWith(gameName) }?.firstOrNull()
+        val file = primaryCandidate(mediaCandidates(kindDir, gameName), gameName)
             ?: return null
         return file.readBytes()
     }
@@ -483,7 +492,7 @@ class EsDeAdapter @Inject constructor(
         val launcherDir = resolveToUriFile(launcherDirUri) ?: return
         val kindDir = java.io.File(launcherDir, "downloaded_media/$system/$kind")
         kindDir.mkdirs()
-        val file = kindDir.listFiles { f -> f.isFile && f.name.startsWith(gameName) }?.firstOrNull()
+        val file = primaryCandidate(mediaCandidates(kindDir, gameName), gameName)
         file?.writeBytes(fileBytes)
     }
 
