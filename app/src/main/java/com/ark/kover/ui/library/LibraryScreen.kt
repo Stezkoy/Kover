@@ -95,7 +95,7 @@ fun LibraryScreen(
     val extraSystemIds = EsDeSlots.extrasFor(launcher)
 
     LaunchedEffect(romDirUri, launcher, launcherDirUri) {
-        if (romDirUri.isNotBlank()) {
+        if (romDirUri.isNotBlank() && launcherDirUri.isNotBlank()) {
             // The library differs per launcher (NeoStation adds Android games), so
             // start from a clean state and restore that launcher's own cache.
             repo.clear()
@@ -154,26 +154,13 @@ fun LibraryScreen(
         }
 
         when {
-            launcher == "neostation" && settings.launcherDirUri.isBlank() -> {
+            settings.launcherDirUri.isBlank() -> {
                 EmptyState(
-                    title = "NeoStation",
-                    body = stringResource(R.string.neostation_no_folder),
+                    title = settings.launcherLabel,
+                    body = stringResource(R.string.roms_no_launcher, settings.launcherLabel),
                     action = {
                         ActionRow(
-                            title = stringResource(R.string.library_open_launchers),
-                            onClick = { onTabSelected(KoverTab.Launcher) },
-                        )
-                    },
-                )
-            }
-
-            launcher == "custom" && settings.launcherDirUri.isBlank() -> {
-                EmptyState(
-                    title = "Custom",
-                    body = stringResource(R.string.custom_no_folder),
-                    action = {
-                        ActionRow(
-                            title = stringResource(R.string.library_open_launchers),
+                            title = stringResource(R.string.roms_open_launchers),
                             onClick = { onTabSelected(KoverTab.Launcher) },
                         )
                     },

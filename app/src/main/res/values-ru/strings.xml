@@ -36,7 +36,6 @@
     <string name="library_scanning">Сканирование…</string>
     <string name="library_no_folder_body">Откройте Настройки → Папка ROM и выберите каталог библиотеки.</string>
     <string name="library_open_settings">Открыть настройки</string>
-    <string name="library_open_launchers">Открыть лаунчеры</string>
     <string name="library_rescan">Пересканировать</string>
 
     <!-- ROM list -->
@@ -179,10 +178,8 @@
     <string name="launcher_other_hint">Для других лаунчеров позже</string>
     <string name="neostation_subtitle">Библиотека в SQLite: метаданные и арт</string>
     <string name="neostation_hint">NeoStation хранит data.sqlite и медиа в папке NeoStation. Закройте NeoStation перед сохранением, чтобы он перечитал базу.</string>
-    <string name="neostation_no_folder">Папка NeoStation не выбрана. Откройте «Лаунчеры» → NeoStation и укажите папку NeoStation.</string>
     <string name="custom_subtitle">Своя папка: gamelists + media, все 11 слотов</string>
     <string name="custom_hint">Kover создаёт gamelists/{system}/gamelist.xml и media/{system}/{slot}/ в выбранной папке.</string>
-    <string name="custom_no_folder">Папка Custom не выбрана. Откройте «Лаунчеры» → Custom и укажите пустую папку.</string>
     <string name="cocoon_info_body">Cocoon держит метаданные в приватной Room-базе, а имена файлов обложек привязаны к id записей. Напрямую туда не записать, поэтому Kover работает через папку ES-DE.</string>
     <string name="cocoon_howto">1. Переключите Kover на лаунчер ES-DE и отредактируйте нужные поля или арт.\n2. В Cocoon откройте ES-DE integration (compatibility import).\n3. Укажите ту же папку ES-DE и запустите импорт или синхронизацию.\n4. После новых правок в Kover импорт нужно повторить.</string>
     <string name="daijisho_title">Daijisho</string>

@@ -37,7 +37,6 @@
     <string name="library_scanning">扫描中…</string>
     <string name="library_no_folder_body">打开“设置 → ROM 文件夹”并选择游戏库目录。</string>
     <string name="library_open_settings">打开设置</string>
-    <string name="library_open_launchers">打开启动器</string>
     <string name="library_rescan">重新扫描</string>
 
     <!-- ROM list -->
@@ -180,10 +179,8 @@
     <string name="launcher_other_hint">以后支持其他启动器</string>
     <string name="neostation_subtitle">SQLite 游戏库：元数据和图片</string>
     <string name="neostation_hint">NeoStation 将 data.sqlite 和媒体保存在 NeoStation 文件夹。保存前请关闭 NeoStation，以便它重新读取数据库。</string>
-    <string name="neostation_no_folder">未设置 NeoStation 文件夹。请打开“启动器”→“NeoStation”并选择 NeoStation 文件夹。</string>
     <string name="custom_subtitle">自定义文件夹：gamelists + media，全部 11 个槽位</string>
     <string name="custom_hint">Kover 会在所选文件夹中创建 gamelists/{system}/gamelist.xml 和 media/{system}/{slot}/。</string>
-    <string name="custom_no_folder">未设置 Custom 文件夹。请打开“启动器”→ Custom 并选择空文件夹。</string>
     <string name="cocoon_info_body">Cocoon 将元数据保存在私有 Room 数据库中，封面文件名与数据库 ID 绑定。Kover 无法直接写入，只能通过 ES-DE 文件夹同步。</string>
     <string name="cocoon_howto">1. 在 Kover 中切换到 ES-DE 启动器，编辑需要的字段或图片。\n2. 在 Cocoon 中打开 ES-DE integration（compatibility import）。\n3. 选择同一个 ES-DE 文件夹并运行导入或同步。\n4. 之后在 Kover 中修改后需要重新导入。</string>
     <string name="daijisho_title">Daijisho</string>

@@ -38,7 +38,6 @@
     <string name="library_scanning">Scanning…</string>
     <string name="library_no_folder_body">Open Settings → ROM folder and choose your library folder.</string>
     <string name="library_open_settings">Open settings</string>
-    <string name="library_open_launchers">Open launchers</string>
     <string name="library_rescan">Rescan library</string>
 
     <!-- ROM list -->
@@ -181,10 +180,8 @@
     <string name="launcher_other_hint">For other launchers later</string>
     <string name="neostation_subtitle">SQLite library: metadata and artwork</string>
     <string name="neostation_hint">NeoStation keeps data.sqlite and media in the NeoStation folder. Close NeoStation before saving so it reloads the database.</string>
-    <string name="neostation_no_folder">NeoStation folder is not set. Open Launchers - NeoStation and pick the NeoStation folder.</string>
     <string name="custom_subtitle">Your own folder: gamelists + media, all 11 slots</string>
     <string name="custom_hint">Kover creates gamelists/{system}/gamelist.xml and media/{system}/{slot}/ inside the folder you choose.</string>
-    <string name="custom_no_folder">Custom folder is not set. Open Launchers - Custom and pick an empty folder.</string>
     <string name="cocoon_info_body">Cocoon keeps metadata in a private Room database, and its media filenames are tied to database ids. Kover cannot write there, so it works through the ES-DE folder instead.</string>
     <string name="cocoon_howto">1. Switch Kover to the ES-DE launcher and edit the fields or artwork you need.\n2. In Cocoon, open ES-DE integration (compatibility import).\n3. Point it to the same ES-DE folder and run the import or sync.\n4. Repeat the import after further Kover changes.</string>
     <string name="daijisho_title">Daijisho</string>
