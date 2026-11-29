@@ -279,7 +279,7 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_services">Services</string>
     <string name="about_esde_desc">Android launcher Kover writes gamelists and artwork into.</string>
-    <string name="about_neoassets_desc">Retro and modern console metadata, localized descriptions and system art packs.</string>
+    <string name="about_neoassets_desc">Retro and modern console metadata, Android games, localized descriptions and system art packs.</string>
     <string name="about_sgdb_desc">Covers, fan art, logos and icons for modern platforms.</string>
     <string name="about_screenscraper_desc">Metadata and media for retro systems (account required).</string>
     <string name="about_mymemory_desc">Free machine translation for descriptions.</string>

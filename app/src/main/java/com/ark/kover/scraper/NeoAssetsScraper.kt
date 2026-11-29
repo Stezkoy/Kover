@@ -83,6 +83,8 @@ class NeoAssetsScraper @Inject constructor(
         "fbneo" to "arc",
         "neogeo" to "neogeo",
         "scummvm" to "scummvm",
+        "android" to "android",
+        "androidgames" to "android",
         "atari2600" to "2600",
         "atari7800" to "7800",
         "c64" to "c64",

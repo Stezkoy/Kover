@@ -278,7 +278,7 @@
     <string name="about_version">版本 %1$s</string>
     <string name="about_services">服务</string>
     <string name="about_esde_desc">Kover 写入 gamelist 和图片的 Android 启动器。</string>
-    <string name="about_neoassets_desc">复古与现代主机的元数据、本地化描述和系统艺术包。</string>
+    <string name="about_neoassets_desc">复古与现代主机、Android 游戏的元数据、本地化描述和系统艺术包。</string>
     <string name="about_sgdb_desc">现代平台的封面、同人图、标志和图标。</string>
     <string name="about_screenscraper_desc">复古系统的元数据与媒体（需要账号）。</string>
     <string name="about_mymemory_desc">用于描述的免费机器翻译。</string>

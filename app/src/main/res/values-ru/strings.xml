@@ -277,7 +277,7 @@
     <string name="about_version">Версия %1$s</string>
     <string name="about_services">Сервисы</string>
     <string name="about_esde_desc">Лаунчер для Android, в который Kover пишет gamelist и арт.</string>
-    <string name="about_neoassets_desc">Метаданные ретро- и современных консолей, локализованные описания и артпаки систем.</string>
+    <string name="about_neoassets_desc">Метаданные ретро- и современных консолей, игр Android, локализованные описания и артпаки систем.</string>
     <string name="about_sgdb_desc">Обложки, фанарт, логотипы и иконки для современных платформ.</string>
     <string name="about_screenscraper_desc">Метаданные и медиа для ретро-систем (нужен аккаунт).</string>
     <string name="about_mymemory_desc">Бесплатный машинный перевод описаний.</string>
