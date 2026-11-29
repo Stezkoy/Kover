@@ -22,6 +22,7 @@ signing.properties
 AGENTS.md
 4pda.md
 tools/
+skills/
 *.mhtml
 sgrd_spec.yml
 
