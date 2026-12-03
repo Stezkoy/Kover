@@ -11,6 +11,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -66,6 +68,9 @@ class ScreenScraperScraper @Inject constructor(
         "ngp" to "neo geo pocket",
         "arcade" to "arcade",
         "mame" to "arcade",
+        "xbox" to "xbox",
+        "xbox360" to "xbox 360",
+        "xboxone" to "xbox one",
         "atari2600" to "atari 2600",
         "c64" to "commodore 64",
     )
@@ -93,7 +98,10 @@ class ScreenScraperScraper @Inject constructor(
     override fun supportsSystem(system: String): Boolean =
         systemAliases.containsKey(system.lowercase())
 
-    private suspend fun credentials(): Creds? {
+    private suspend fun credentials(
+        userOverride: String? = null,
+        passwordOverride: String? = null,
+    ): Creds? {
         val s = settings.settings.first()
         // App-level developer keys ship in BuildConfig; settings are a manual override.
         val devId = com.ark.kover.BuildConfig.SCREENSCRAPER_DEV_ID.ifBlank { s.ssDevId }.trim()
@@ -103,9 +111,40 @@ class ScreenScraperScraper @Inject constructor(
         return Creds(
             devId = devId,
             devPassword = devPassword,
-            user = s.ssUser.trim(),
-            password = s.ssPassword.trim(),
+            user = (userOverride ?: s.ssUser).trim(),
+            password = (passwordOverride ?: s.ssPassword).trim(),
         )
+    }
+
+    /** Result for the Settings "Check connection" button. */
+    data class ConnectionInfo(
+        val ok: Boolean,
+        val remaining: Int? = null,
+        val limit: Int? = null,
+    )
+
+    /** Small request used by the Settings "Check connection" button. */
+    suspend fun testConnection(
+        userOverride: String? = null,
+        passwordOverride: String? = null,
+    ): ConnectionInfo {
+        val creds = credentials(userOverride, passwordOverride)
+            ?: return ConnectionInfo(false)
+        val root = request(
+            url(creds, "jeuInfos.php", mapOf("gameid" to "5397")),
+        ) ?: return ConnectionInfo(false)
+        val response = root.asObject()?.get("response")?.asObject()
+        val success = root.asObject()?.get("header")?.asObject()
+            ?.get("success")?.asString() == "true"
+        if (!success) return ConnectionInfo(false)
+
+        val user = response?.get("ssuser")?.asObject()
+        val numId = user?.get("numid")?.asString()?.toIntOrNull() ?: 0
+        val limit = user?.get("maxrequestsperday")?.asString()?.toIntOrNull()
+        val used = user?.get("requeststoday")?.asString()?.toIntOrNull() ?: 0
+        val remaining = limit?.let { (it - used).coerceAtLeast(0) }
+        val userOk = if (creds.user.isNotBlank()) numId > 0 else true
+        return ConnectionInfo(ok = userOk, remaining = remaining, limit = limit)
     }
 
     private fun url(
@@ -156,8 +195,7 @@ class ScreenScraperScraper @Inject constructor(
         val parsed = list.mapNotNull { element ->
             val obj = element.asObject() ?: return@mapNotNull null
             val id = obj["id"]?.asString()?.toIntOrNull() ?: return@mapNotNull null
-            val names = obj["noms"]?.asArray().orEmpty()
-                .mapNotNull { it.asObject()?.get("text")?.asString() }
+            val names = obj.localizedTexts("noms")
             id to names.joinToString(" ")
         }
         systems = parsed
@@ -181,10 +219,7 @@ class ScreenScraperScraper @Inject constructor(
         return games.mapNotNull { element ->
             val obj = element.asObject() ?: return@mapNotNull null
             val id = obj["id"]?.asString() ?: return@mapNotNull null
-            val title = obj["noms"]?.asArray().orEmpty()
-                .mapNotNull { it.asObject()?.get("text")?.asString() }
-                .firstOrNull()
-                .orEmpty()
+            val title = obj.localizedName("noms") ?: return@mapNotNull null
             if (title.isBlank()) return@mapNotNull null
             GameCandidate(
                 id = id,
@@ -202,24 +237,28 @@ class ScreenScraperScraper @Inject constructor(
         val root = request(url(creds, "jeuInfos.php", mapOf("gameid" to gameId))) ?: return null
         val game = root.asObject()?.get("response")?.asObject()?.get("jeu")?.asObject() ?: return null
 
-        val names = game["noms"]?.asArray().orEmpty()
-        val title = names.firstOrNull { it.asObject()?.get("region")?.asString() == "us" }
-            ?.asObject()?.get("text")?.asString()
-            ?: names.firstOrNull()?.asObject()?.get("text")?.asString()
-            ?: ""
+        val title = game.localizedName("noms", listOf("us", "wor", "eu")) ?: ""
 
         val synopsis = game["synopsis"]?.asArray().orEmpty()
-        val descEn = synopsis.firstOrNull { it.asObject()?.get("langue")?.asString() == "en" }
-            ?.asObject()?.get("text")?.asString().orEmpty()
-        val descRu = synopsis.firstOrNull { it.asObject()?.get("langue")?.asString() == "ru" }
-            ?.asObject()?.get("text")?.asString().orEmpty()
-        val desc = descEn.ifBlank {
-            synopsis.firstOrNull()?.asObject()?.get("text")?.asString().orEmpty()
+        val localized = buildMap {
+            synopsis.forEach { element ->
+                val obj = element.asObject() ?: return@forEach
+                val lang = obj["langue"]?.asString()?.lowercase()?.trim().orEmpty()
+                val text = obj["text"]?.asString()?.takeIf { it.isNotBlank() } ?: return@forEach
+                if (lang.isNotBlank()) put(lang, text)
+            }
         }
+        val desc = localized["en"].orEmpty()
+            .ifBlank { localized["ru"].orEmpty() }
+            .ifBlank { localized.values.firstOrNull().orEmpty() }
 
-        val date = game["dates"]?.asArray().orEmpty()
-            .firstOrNull { it.asObject()?.get("region")?.asString() == "eu" }
-            ?.asObject()?.get("text")?.asString().orEmpty()
+        val dates = game["dates"]?.asArray().orEmpty()
+        val date = listOf("eu", "wor", "us")
+            .firstNotNullOfOrNull { region ->
+                dates.firstOrNull { it.asObject()?.get("region")?.asString() == region }
+                    ?.asObject()?.get("text")?.asString()
+            }
+            ?: dates.firstOrNull()?.asObject()?.get("text")?.asString().orEmpty()
         val releaseDate = date.replace("-", "").let { if (it.length >= 8) it.take(8) + "T000000" else "" }
 
         val note = game["note"]?.asString()?.toFloatOrNull() ?: 0f
@@ -227,21 +266,19 @@ class ScreenScraperScraper @Inject constructor(
         val metadata = Metadata(
             name = title,
             desc = desc,
-            descByLang = buildMap {
-                if (descEn.isNotBlank()) put("en", descEn)
-                if (descRu.isNotBlank()) put("ru", descRu)
-            },
+            descByLang = localized,
             rating = (note / 20f).coerceIn(0f, 1f),
             releaseDate = releaseDate,
-            developer = game["developpeur"]?.asObject()?.get("text")?.asString().orEmpty(),
-            publisher = game["editeur"]?.asObject()?.get("text")?.asString().orEmpty(),
-            genre = game["genre"]?.asObject()?.get("text")?.asString().orEmpty(),
-            players = game["joueurs"]?.asObject()?.get("text")?.asString().orEmpty(),
+            developer = game["developpeur"].textValue(),
+            publisher = game["editeur"].textValue(),
+            genre = game.genreText(),
+            players = game["joueurs"].textValue(),
         )
 
         val assets = game["medias"]?.asArray().orEmpty().mapNotNull { element ->
             val obj = element.asObject() ?: return@mapNotNull null
-            val type = obj["type"]?.asString()?.lowercase() ?: return@mapNotNull null
+            val rawType = obj["type"]?.asString()?.lowercase() ?: return@mapNotNull null
+            val type = rawType.substringBefore('(')
             val kind = mediaKinds[type] ?: return@mapNotNull null
             val mediaUrl = obj["url"]?.asString() ?: return@mapNotNull null
             Asset(
@@ -266,6 +303,73 @@ class ScreenScraperScraper @Inject constructor(
 
     override suspend fun fetchAssets(system: String, gameId: String, kinds: List<String>): List<Asset> =
         pending[gameId]?.assets.orEmpty()
+
+    /**
+     * ScreenScraper uses different "noms" shapes: systems return an object with
+     * localized fields, games return an array of {region, text} objects.
+     */
+    private fun JsonObject.localizedTexts(key: String): List<String> {
+        val element = this[key] ?: return emptyList()
+        return when (element) {
+            is JsonArray -> element.mapNotNull { item ->
+                when (item) {
+                    is JsonPrimitive -> item.contentOrNull
+                    is JsonObject -> item["text"]?.asString()
+                    else -> null
+                }
+            }
+
+            is JsonObject -> element.values
+                .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                .flatMap { it.split(',') }
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+
+            is JsonPrimitive -> listOfNotNull(element.contentOrNull)
+            else -> emptyList()
+        }
+    }
+
+    private fun JsonObject.localizedName(
+        key: String,
+        preferredRegions: List<String> = emptyList(),
+    ): String? {
+        val element = this[key] ?: return null
+        if (element is JsonArray) {
+            val items = element.mapNotNull { it.asObject() }
+            for (region in preferredRegions) {
+                items.firstOrNull {
+                    it["region"]?.asString()?.equals(region, ignoreCase = true) == true
+                }?.get("text")?.asString()?.takeIf { it.isNotBlank() }?.let { return it }
+            }
+            return items.firstOrNull()?.get("text")?.asString()?.takeIf { it.isNotBlank() }
+        }
+        if (element is JsonObject) return localizedTexts(key).firstOrNull()
+        return element.asString()?.takeIf { it.isNotBlank() }
+    }
+
+    private fun JsonElement?.textValue(): String = when (this) {
+        is JsonPrimitive -> contentOrNull.orEmpty()
+        is JsonObject -> this["text"]?.asString().orEmpty()
+        else -> ""
+    }
+
+    private fun JsonObject.genreText(): String {
+        val names = this["genres"]?.asArray().orEmpty().mapNotNull { element ->
+            val genre = element.asObject() ?: return@mapNotNull null
+            val names = genre["noms"]?.asArray().orEmpty()
+            val en = names.firstOrNull {
+                it.asObject()?.get("langue")?.asString() == "en"
+            }
+            (en ?: names.firstOrNull())?.asObject()?.get("text")?.asString()
+        }.filter { it.isNotBlank() }
+        val distinct = names.distinct()
+        val specific = distinct.filter { name ->
+            distinct.none { other -> other != name && other.startsWith("$name / ") }
+        }
+        return if (specific.isNotEmpty()) specific.joinToString(", ")
+        else this["genre"].textValue()
+    }
 
     private data class Creds(
         val devId: String,

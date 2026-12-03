@@ -255,10 +255,20 @@ class NeoStationAdapter(
         system: String,
         romRelativePath: String,
         metadata: Metadata,
+        descriptionLang: String,
     ) = withContext(Dispatchers.IO) {
         val launcherDir = root(launcherDirUri) ?: return@withContext
         val database = db(launcherDir) ?: return@withContext
         val file = fileName(romRelativePath)
+        // NeoStation has no Russian/Japanese/... columns: fall back to description_en.
+        val descColumn = when (descriptionLang.lowercase()) {
+            "es" -> "description_es"
+            "fr" -> "description_fr"
+            "de" -> "description_de"
+            "it" -> "description_it"
+            "pt" -> "description_pt"
+            else -> "description_en"
+        }
         database.use { d ->
             val sysId = if (isAndroid(system)) ANDROID_SYSTEM
             else systemIds(d)[system.lowercase()] ?: return@withContext
@@ -268,7 +278,7 @@ class NeoStationAdapter(
                 arrayOf(sysId, file),
             )
             d.execSQL(
-                "UPDATE user_screenscraper_metadata SET real_name = ?, description_en = ?, " +
+                "UPDATE user_screenscraper_metadata SET real_name = ?, $descColumn = ?, " +
                     "rating = ?, release_date = ?, developer = ?, publisher = ?, genre = ?, " +
                     "players = ?, is_fully_scraped = 1, updated_at = ? " +
                     "WHERE app_system_id = ? AND filename = ?",
@@ -440,9 +450,7 @@ class NeoStationAdapter(
         }
         if (!dir.exists() && !dir.mkdirs()) return@withContext
 
-        val ext = asset.url.substringAfterLast('/').substringAfterLast('.', "")
-            .substringBefore('?')
-            .ifBlank { extFromMime(asset.mime) }
+        val ext = MediaExtension.forAsset(asset) { extFromMime(it) }
 
         val candidates = dir.listFiles { f -> f.isFile && matches(f, base, gameName) }
             ?.sortedBy { it.name }

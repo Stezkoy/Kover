@@ -185,6 +185,7 @@ class EsDeAdapter @Inject constructor(
         system: String,
         romRelativePath: String,
         metadata: Metadata,
+        descriptionLang: String,
     ) {
         val launcherDir = resolveToUriFile(launcherDirUri) ?: return
         val gamelistDir = java.io.File(launcherDir, "gamelists/$system")
@@ -420,9 +421,7 @@ class EsDeAdapter @Inject constructor(
         val kindDir = java.io.File(launcherDir, "downloaded_media/$system/$kind")
         if (!kindDir.exists() && !kindDir.mkdirs()) return
 
-        val ext = asset.url.substringAfterLast('/').substringAfterLast('.', "")
-            .substringBefore('?')
-            .ifBlank { extFromMime(asset.mime) }
+        val ext = MediaExtension.forAsset(asset) { extFromMime(it) }
 
         val candidates = mediaCandidates(kindDir, gameName)
         val primary = primaryCandidate(candidates, gameName)

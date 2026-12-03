@@ -3,6 +3,7 @@ package com.ark.kover.ui.backup
 import android.content.ContentResolver
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -44,6 +45,8 @@ import com.ark.kover.ui.components.ActionRow
 import com.ark.kover.ui.components.AppScaffold
 import com.ark.kover.ui.components.EmptyState
 import com.ark.kover.ui.components.FocusableCard
+import com.ark.kover.ui.components.KoverButton
+import com.ark.kover.ui.components.KoverButtonStyle
 import com.ark.kover.ui.components.KoverChip
 import com.ark.kover.ui.components.KoverTab
 import com.ark.kover.ui.components.SectionTitle
@@ -128,6 +131,14 @@ class BackupsViewModel @Inject constructor(
     fun clearMessage() {
         message = ""
     }
+
+    fun clearAll(resolver: ContentResolver, dirUri: Uri, label: String) {
+        viewModelScope.launch {
+            val ok = repo.clear(resolver, dirUri)
+            message = if (ok) label else ""
+            entries = repo.list(resolver, dirUri)
+        }
+    }
 }
 
 @Composable
@@ -146,6 +157,9 @@ fun BackupsScreen(
     var metadataEntry by androidx.compose.runtime.remember {
         mutableStateOf<BackupEntry?>(null)
     }
+    var clearDialog by androidx.compose.runtime.remember {
+        mutableStateOf(false)
+    }
 
     LaunchedEffect(settings.launcherDirUri) {
         viewModel.load(context.contentResolver, dirUri)
@@ -159,6 +173,7 @@ fun BackupsScreen(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.Gap4),
         ) {
             KoverChip(
@@ -176,12 +191,21 @@ fun BackupsScreen(
                 selected = launcher == "custom",
                 onClick = { viewModel.setLauncher("custom") },
             )
+            if (dirUri != null && viewModel.entries.isNotEmpty()) {
+                Box(modifier = Modifier.weight(1f))
+                KoverButton(
+                    label = stringResource(R.string.backups_clear),
+                    onClick = { clearDialog = true },
+                    style = KoverButtonStyle.Text,
+                    destructive = true,
+                )
+            }
         }
 
         if (dirUri == null) {
             EmptyState(
                 title = stringResource(R.string.backups_title),
-                body = stringResource(R.string.backups_no_launcher, settings.launcherLabel),
+                body = stringResource(R.string.roms_no_launcher, settings.launcherLabel),
             )
             ActionRow(
                 title = stringResource(R.string.backups_open_launchers),
@@ -444,6 +468,36 @@ fun BackupsScreen(
             confirmButton = {
                 TextButton(onClick = { metadataEntry = null }) {
                     Text(stringResource(R.string.common_close))
+                }
+            },
+        )
+    }
+
+    if (clearDialog && dirUri != null) {
+        AlertDialog(
+            onDismissRequest = { clearDialog = false },
+            title = { Text(stringResource(R.string.backups_clear_title)) },
+            text = {
+                Text(stringResource(R.string.backups_clear_body, settings.launcherLabel))
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.clearAll(
+                        context.contentResolver,
+                        dirUri,
+                        context.getString(R.string.backups_cleared),
+                    )
+                    clearDialog = false
+                }) {
+                    Text(
+                        text = stringResource(R.string.backups_clear_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { clearDialog = false }) {
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
         )

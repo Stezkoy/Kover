@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -52,6 +53,7 @@ import androidx.lifecycle.viewModelScope
 import com.ark.kover.R
 import com.ark.kover.core.launcher.SwitchableLauncherAdapter
 import com.ark.kover.core.library.LibraryRepository
+import com.ark.kover.core.library.SystemArtRepository
 import com.ark.kover.core.model.Rom
 import com.ark.kover.core.network.hasInternet
 import com.ark.kover.core.settings.AppSettings
@@ -62,9 +64,11 @@ import com.ark.kover.core.translation.TranslationSession
 import com.ark.kover.core.translation.effectiveDescription
 import com.ark.kover.core.translation.looksLikeTargetLanguage
 import com.ark.kover.ui.common.EsDeSlots
+import com.ark.kover.ui.components.ActionRow
 import com.ark.kover.ui.components.AppScaffold
 import com.ark.kover.ui.components.EmptyState
 import com.ark.kover.ui.components.KoverTab
+import com.ark.kover.ui.components.PlatformTile
 import com.ark.kover.ui.components.rememberInitialFocus
 import com.ark.kover.ui.theme.Dimens
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -94,6 +98,7 @@ class TranslateViewModel @Inject constructor(
     private val launchers: SwitchableLauncherAdapter,
     private val draft: TranslateDraft,
     @ApplicationContext private val appContext: Context,
+    val artRepo: SystemArtRepository,
     val session: TranslationSession,
 ) : ViewModel() {
     val settings = settingsRepo.settings
@@ -147,6 +152,7 @@ class TranslateViewModel @Inject constructor(
 
     init {
         runCatching { connectivity?.registerDefaultNetworkCallback(networkCallback) }
+        viewModelScope.launch { artRepo.ensureLoaded() }
         viewModelScope.launch {
             settings.collect { s ->
                 if (!targetLoaded) {
@@ -231,6 +237,19 @@ class TranslateViewModel @Inject constructor(
     fun toggleSystem(id: String) {
         if (session.isRunning) return
         selectedSystems = if (id in selectedSystems) selectedSystems - id else selectedSystems + id
+        draft.selectedSystems = selectedSystems
+        page = 0
+        draft.page = 0
+        session.clearReport()
+    }
+
+    fun toggleAllSystems(ids: List<String>) {
+        if (session.isRunning) return
+        selectedSystems = if (ids.isNotEmpty() && selectedSystems.size == ids.size) {
+            emptySet()
+        } else {
+            ids.toSet()
+        }
         draft.selectedSystems = selectedSystems
         page = 0
         draft.page = 0
@@ -396,27 +415,57 @@ fun TranslateScreen(
         if (launcherDir.isBlank()) {
             EmptyState(
                 title = stringResource(R.string.translate_title),
-                body = stringResource(R.string.translate_launcher_hint, settings.launcherLabel),
+                body = stringResource(R.string.roms_no_launcher, settings.launcherLabel),
+                action = {
+                    ActionRow(
+                        title = stringResource(R.string.roms_open_launchers),
+                        onClick = { onTabSelected(KoverTab.Launcher) },
+                    )
+                },
             )
             return@AppScaffold
         }
 
         SectionHeader(stringResource(R.string.translate_platforms))
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.Gap4),
-        ) {
-            platforms.forEach { system ->
-                Chip(
-                    label = stringResource(
-                        R.string.translate_platform_count,
-                        repo.systemName(system.id),
-                        system.romCount,
-                    ),
-                    selected = system.id in viewModel.selectedSystems,
-                    enabled = !session.isRunning,
-                    onClick = { viewModel.toggleSystem(system.id) },
-                )
+        if (platforms.isNotEmpty()) {
+            val allSelected = viewModel.selectedSystems.size == platforms.size
+            val tiles: List<com.ark.kover.core.model.System?> = listOf(null) + platforms
+            for (row in tiles.chunked(3)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.Gap6),
+                ) {
+                    for (system in row) {
+                        if (system == null) {
+                            PlatformTile(
+                                label = stringResource(R.string.common_all),
+                                artUrl = null,
+                                placeholder = "★",
+                                selected = allSelected,
+                                onClick = {
+                                    viewModel.toggleAllSystems(platforms.map { it.id })
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        } else {
+                            PlatformTile(
+                                label = stringResource(
+                                    R.string.translate_platform_count,
+                                    repo.systemName(system.id),
+                                    system.romCount,
+                                ),
+                                artUrl = viewModel.artRepo.urlFor(system.id),
+                                placeholder = system.name.take(1).uppercase(),
+                                selected = system.id in viewModel.selectedSystems,
+                                onClick = { viewModel.toggleSystem(system.id) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    repeat(3 - row.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
 

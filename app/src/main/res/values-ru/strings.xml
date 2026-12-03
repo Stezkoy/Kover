@@ -12,6 +12,7 @@
     <string name="common_scanning">Сканируем…</string>
     <string name="common_loading">Загрузка…</string>
     <string name="common_none">Нет</string>
+    <string name="common_all">Все</string>
     <string name="common_translate">Перевести на %1$s</string>
     <string name="common_translating">Переводим…</string>
     <string name="common_of">%1$d / %2$d</string>
@@ -25,6 +26,7 @@
     <string name="nav_backups">Бэкапы</string>
     <string name="nav_settings">Настройки</string>
     <string name="nav_generator">Генератор</string>
+    <string name="nav_autoscrape">Автоскрейпинг</string>
 
     <!-- Library -->
     <string name="library_systems">Платформы</string>
@@ -86,7 +88,7 @@
     <!-- Artwork editor -->
     <string name="assets_title">Изображения</string>
     <string name="assets_slots">Слоты</string>
-    <string name="assets_results">Найденный артворк</string>
+    <string name="assets_results">Найденный арт</string>
     <string name="assets_query">Название для поиска</string>
     <string name="assets_search">Найти</string>
     <string name="assets_searching">Ищем…</string>
@@ -96,13 +98,12 @@
     <string name="assets_pick_candidate">Выберите подходящую игру</string>
     <string name="assets_pick_game">Выбрать игру (%1$d)</string>
     <string name="assets_target">Куда применить</string>
-    <string name="assets_empty_slot">Этот источник не дал артворка для этого слота.</string>
+    <string name="assets_empty_slot">Этот источник не дал арта для этого слота.</string>
     <string name="assets_apply_to">Применить в «%1$s»</string>
     <string name="assets_applied">Сохранено в «%1$s»</string>
     <string name="assets_applying">Скачиваем…</string>
     <string name="assets_failed">Не удалось сохранить файл</string>
     <string name="assets_source_unsupported">Этот источник не поддерживает %1$s — попробуйте SteamGridDB.</string>
-    <string name="assets_no_settings">Сначала выберите папку ES-DE в разделе «Лаунчер».</string>
 
     <!-- Metadata editor -->
     <string name="meta_title">Метаданные</string>
@@ -130,7 +131,11 @@
     <string name="scrapers_ss_user">Имя пользователя (необязательно)</string>
     <string name="scraper_key_label">Ключ API</string>
     <string name="scrapers_ss_password">Пароль пользователя (необязательно)</string>
-    <string name="scrapers_ss_hint">Ключи выдаются на screenscraper.fr (аккаунт разработчика).</string>
+    <string name="scrapers_ss_hint">Войдите в аккаунт пользователя ScreenScraper, чтобы использовать свою квоту.</string>
+    <string name="screenscraper_open_site">Открыть ScreenScraper - вход или регистрация</string>
+    <string name="screenscraper_account_hint">Без аккаунта используется общая квота API.</string>
+    <string name="screenscraper_password">Пароль ScreenScraper</string>
+    <string name="screenscraper_user">Логин ScreenScraper</string>
     <string name="scrapers_saved">Сохранено</string>
     <string name="scrapers_configure">Настроить</string>
     <string name="scraper_howto">Как настроить</string>
@@ -144,16 +149,13 @@
     <string name="scraper_testing">Проверяем…</string>
     <string name="scraper_test_ok">Подключено</string>
     <string name="scraper_test_error">Ошибка: %1$s</string>
-    <string name="scraper_quota">квота %1$d / %2$d</string>
+    <string name="scraper_quota">осталось %1$d из %2$d</string>
     <string name="scraper_quota_unlimited">без лимита</string>
     <string name="scrapers_soon">Скоро</string>
     <string name="scrapers_soon_section">Скоро</string>
     <string name="libretro_desc">Ретро-обложки, скриншоты и титульники (без ключа)</string>
-    <string name="rawg_desc">Современные игры: описания, фон, скриншоты</string>
     <string name="libretro_howto">Ключ не нужен. Картинки берутся из открытых репозиториев libretro-thumbnails на GitHub.</string>
     <string name="libretro_open_site">Открыть репозитории с картинками</string>
-    <string name="rawg_howto">1. Войдите на rawg.io.\n2. Откройте страницу API и скопируйте ключ.\n3. Вставьте его ниже.</string>
-    <string name="rawg_open_site">Открыть страницу API-ключа</string>
     <string name="steam_desc">Игры Steam: описания, шапка, скриншоты (без ключа)</string>
     <string name="steam_howto">Ключ не нужен. Данные берутся из публичного Steam Store API.</string>
     <string name="steam_open_site">Открыть Steam Store</string>
@@ -264,8 +266,12 @@
     <string name="backups_prev">‹ Назад</string>
     <string name="backups_next">Далее ›</string>
     <string name="backups_page">%1$d / %2$d</string>
-    <string name="backups_no_launcher">Сначала выберите папку данных для %1$s.</string>
     <string name="backups_open_launchers">Открыть лаунчеры</string>
+    <string name="backups_clear">Удалить бэкапы</string>
+    <string name="backups_clear_title">Удалить бэкапы?</string>
+    <string name="backups_clear_body">Все бэкапы Kover в «%1$s» будут удалены. Это нельзя отменить.</string>
+    <string name="backups_clear_confirm">Удалить</string>
+    <string name="backups_cleared">Бэкапы удалены</string>
     <string name="library_section_apps">Приложения и эмуляторы</string>
     <string name="library_section_android_games">Android игры</string>
     <string name="rom_view_grid">Плитка</string>
@@ -279,7 +285,7 @@
     <string name="about_esde_desc">Лаунчер для Android, в который Kover пишет gamelist и арт.</string>
     <string name="about_neoassets_desc">Метаданные ретро- и современных консолей, игр Android, локализованные описания и артпаки систем.</string>
     <string name="about_sgdb_desc">Обложки, фанарт, логотипы и иконки для современных платформ.</string>
-    <string name="about_screenscraper_desc">Метаданные и медиа для ретро-систем (нужен аккаунт).</string>
+    <string name="about_screenscraper_desc">Метаданные и медиа для ретро-систем.</string>
     <string name="about_mymemory_desc">Бесплатный машинный перевод описаний.</string>
     <string name="about_github_desc">Проверка обновлений и исходный код.</string>
     <string name="about_launchers">Поддерживаемые лаунчеры</string>
@@ -289,7 +295,7 @@
     <string name="about_launcher_via_esde_import">Через импорт из ES-DE</string>
     <string name="about_build">Версия %1$s (%2$d)</string>
     <string name="about_libretro_desc">Обложки, скриншоты и титульники, без ключа.</string>
-    <string name="about_steam_desc">Описания и артворк из Steam Store, без ключа.</string>
+    <string name="about_steam_desc">Описания и арт из Steam Store, без ключа.</string>
     <string name="about_neostation_desc">База библиотеки лаунчера NeoStation.</string>
     <string name="about_credits">Благодарности</string>
     <string name="about_icons">Иконки: Material Icons (лицензия Apache 2.0).</string>
@@ -309,7 +315,7 @@
     <string name="nav_translate">Автоперевод</string>
     <string name="translate_title">Автоперевод</string>
     <string name="translate_platforms">Платформы</string>
-    <string name="translate_platform_count">%1$s · %2$d</string>
+    <string name="translate_platform_count">%1$s (%2$d)</string>
     <string name="translate_target">Язык перевода</string>
     <string name="translate_games">Игры</string>
     <string name="translate_no_platforms">Выберите платформы, чтобы перевести их описания.</string>
@@ -340,9 +346,45 @@
     <string name="translate_confirm_start">Начать</string>
     <string name="translate_continue_hint">Перевод продолжится, даже если вы уйдёте с экрана.</string>
     <string name="translate_settings_hint">Укажите папку ROM в настройках.</string>
-    <string name="translate_launcher_hint">Сначала выберите папку данных для %1$s в настройках.</string>
     <string name="translate_no_internet">Нет подключения к интернету. Подключите сеть и повторите.</string>
     <string name="translate_provider_stopped">Сервис перевода не отвечает. Остановлено после %1$d ошибок.</string>
+
+    <!-- Auto-scrape -->
+    <string name="autoscrape_title">Автоскрейпинг арта</string>
+    <string name="autoscrape_source">Источник</string>
+    <string name="autoscrape_fallback">Добирать из других источников?</string>
+    <string name="autoscrape_fallback_desc">Если у основного источника нет части картинок. Пробует остальные источники и может расходовать их квоту.</string>
+    <string name="autoscrape_metadata">Заполнять метаданные</string>
+    <string name="autoscrape_metadata_desc">Описание, разработчик, издатель, жанр, дата выхода и рейтинг.</string>
+    <string name="autoscrape_description_language">Язык описания</string>
+    <string name="autoscrape_description_language_hint">Используется, если у источника есть описание на этом языке; иначе берётся его основное описание.</string>
+    <string name="autoscrape_overwrite">Перезаписывать существующее?</string>
+    <string name="autoscrape_overwrite_desc">Заменять уже заполненные картинки и поля метаданных.</string>
+    <string name="autoscrape_platforms">Платформы</string>
+    <string name="autoscrape_slots">Что заполнять</string>
+    <string name="autoscrape_only_empty">Заполняются только пустые слоты. Существующий арт не перезаписывается.</string>
+    <string name="autoscrape_no_platforms">Выберите хотя бы одну платформу.</string>
+    <string name="autoscrape_no_slots">Выберите хотя бы один вид картинок.</string>
+    <string name="autoscrape_summary">Игр: %1$d · платформ: %2$d · видов арта: %3$d</string>
+    <string name="autoscrape_neostation">Перед запуском закройте NeoStation: он держит базу данных в памяти.</string>
+    <string name="autoscrape_running">%1$d из %2$d</string>
+    <string name="autoscrape_current">Сейчас: %1$s</string>
+    <string name="autoscrape_continue_hint">Задача продолжится, даже если вы уйдёте с экрана.</string>
+    <string name="autoscrape_stop">Остановить</string>
+    <string name="autoscrape_stopping">Останавливаю…</string>
+    <string name="autoscrape_start">Начать скрейпинг</string>
+    <string name="autoscrape_network">Нет подключения к интернету.</string>
+    <string name="autoscrape_quota">У NeoAssets закончилась квота.</string>
+    <string name="autoscrape_provider">Источники перестали отвечать. Задача остановлена.</string>
+    <string name="autoscrape_done">Готово: игр %1$d · картинок %2$d · метаданных %3$d · уже заполнено: %4$d · не найдено: %5$d · ошибок: %6$d</string>
+    <string name="autoscrape_stopped">Остановлено: игр %1$d · картинок %2$d</string>
+    <string name="autoscrape_confirm_title">Начать автоскрейпинг?</string>
+    <string name="autoscrape_confirm_body">Игр: %1$d · платформ: %2$d · источник: %3$s</string>
+    <string name="autoscrape_confirm_overwrite">Существующий арт и метаданные будут заменены.</string>
+    <string name="autoscrape_confirm_overwrite_art">Существующий арт будет заменён.</string>
+    <string name="autoscrape_confirm_metadata">Поля метаданных будут заполнены из источника; язык описания: %1$s.</string>
+    <string name="autoscrape_confirm_metadata_plain">Поля метаданных будут заполнены из источника.</string>
+    <string name="autoscrape_confirm_fallback">Если у основного источника нет картинки, будут опробованы другие включённые источники.</string>
 
     <!-- Generator -->
     <string name="generator_rom_folder">Папка ROM</string>
@@ -353,6 +395,8 @@
     <string name="generator_scan_failed">Не удалось прочитать папку ROM.</string>
     <string name="generator_source">Источник</string>
     <string name="generator_fallback_libretro">Добирать из libretro?</string>
+    <string name="generator_fallback_other_desc">Если у основного источника нет части арта. Пробует остальные источники и может расходовать их квоту.</string>
+    <string name="generator_fallback_other">Добирать из других источников?</string>
     <string name="generator_fallback_neoassets_desc">Если у libretro нет части арта. Расходует квоту NeoAssets.</string>
     <string name="generator_fallback_libretro_desc">Если у NeoAssets нет части арта.</string>
     <string name="generator_fallback_neoassets">Добирать из NeoAssets?</string>

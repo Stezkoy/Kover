@@ -67,6 +67,7 @@ import com.ark.kover.ui.theme.Dimens
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -93,7 +94,6 @@ class MetadataEditorViewModel @Inject constructor(
     private val steamGridDb: SteamGridDbScraper,
     private val screenScraper: com.ark.kover.scraper.ScreenScraperScraper,
     private val libretro: com.ark.kover.scraper.LibretroThumbnailsScraper,
-    private val rawg: com.ark.kover.scraper.RawgScraper,
     private val steamStore: com.ark.kover.scraper.SteamStoreScraper,
     private val translator: Translator,
     private val backups: com.ark.kover.core.backup.BackupRepository,
@@ -102,7 +102,7 @@ class MetadataEditorViewModel @Inject constructor(
 
     val settings = settingsRepo.settings
     private val allScrapers: List<Scraper> =
-        listOf(neoAssets, steamGridDb, libretro, steamStore, rawg)
+        listOf(neoAssets, steamGridDb, libretro, steamStore, screenScraper)
 
     private var enabledIds by mutableStateOf(
         setOf("neoassets", "steamgriddb", "libretro", "steam"),
@@ -155,6 +155,7 @@ class MetadataEditorViewModel @Inject constructor(
     private var dirUri: Uri? = null
     private var loaded = false
     private var metadataLoaded = false
+    private var searchJob: Job? = null
 
     fun start(resolver: ContentResolver, dirUri: Uri?, rom: Rom) {
         this.resolver = resolver
@@ -163,11 +164,10 @@ class MetadataEditorViewModel @Inject constructor(
             loaded = true
             query = rom.name
             name = rom.name
-            if (rom.system in com.ark.kover.ui.common.EsDeSlots.nonRomSystems &&
-                "steamgriddb" in enabledIds
-            ) {
-                scraperId = "steamgriddb"
-            }
+            // First enabled source that actually supports this system.
+            scraperId = scrapers.firstOrNull { it.supportsSystem(rom.system) }?.id
+                ?: scrapers.firstOrNull()?.id
+                ?: scraperId
         }
         val r = resolver
         if (!metadataLoaded && dirUri != null) {
@@ -196,8 +196,19 @@ class MetadataEditorViewModel @Inject constructor(
 
     fun changeScraper(id: String) {
         if (id == scraperId) return
+        // Only the Search button may start network requests. Reset the previous
+        // source preview so it is not mistaken for the newly selected scraper.
+        searchJob?.cancel()
+        searchJob = null
         scraperId = id
-        search()
+        isSearching = false
+        source = null
+        message = MetaMessage.None
+        val rom = repo.selectedRom
+        val next = allScrapers.firstOrNull { it.id == id }
+        if (rom != null && next != null && !next.supportsSystem(rom.system)) {
+            message = MetaMessage.Unsupported(rom.system)
+        }
     }
 
     fun search() {
@@ -212,11 +223,12 @@ class MetadataEditorViewModel @Inject constructor(
             source = null
             return
         }
+        searchJob?.cancel()
         isSearching = true
         message = MetaMessage.Searching
         source = null
         val term = query.ifBlank { rom.name }
-        viewModelScope.launch {
+        searchJob = viewModelScope.launch {
             val candidates = withContext(Dispatchers.IO) {
                 active.searchCandidates(rom.system, term, null)
             }
@@ -461,7 +473,7 @@ fun EditMetadataScreen(
                 if (viewModel.scrapers.isEmpty()) {
                     FocusableCard(
                         onClick = { onTabSelected(KoverTab.Scrapers) },
-                        modifier = Modifier.fillMaxWidth().height(44.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     ) { focused ->
                         Text(

@@ -8,6 +8,7 @@ import com.ark.kover.core.model.Rom
 enum class GeneratorSource {
     NEOASSETS,
     LIBRETRO,
+    SCREENSCRAPER,
 }
 
 /** One of the four pack layouts. */

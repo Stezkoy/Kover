@@ -37,7 +37,6 @@ affiliated with, endorsed by, or sponsored by any of them:
 - **SteamGridDB** — <https://www.steamgriddb.com>
 - **ScreenScraper** — <https://www.screenscraper.fr>
 - **Steam / Steam Store** — <https://store.steampowered.com>
-- **RAWG** — <https://rawg.io>
 - **libretro-thumbnails** — <https://github.com/libretro-thumbnails>
 - **MyMemory** — <https://mymemory.translated.net>
 

@@ -10,6 +10,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ark.kover.core.library.LibraryRepository
+import com.ark.kover.ui.autoscrape.AutoScrapeScreen
 import com.ark.kover.ui.game.EditAssetsScreen
 import com.ark.kover.ui.generator.GeneratorScreen
 import com.ark.kover.ui.game.EditMetadataScreen
@@ -26,6 +27,7 @@ import com.ark.kover.ui.translate.TranslateScreen
 
 sealed class Screen(val route: String) {
     object Library : Screen("library")
+    object AutoScrape : Screen("autoscrape")
     object RomList : Screen("roms/{system}") {
         fun create(system: String) = "roms/${android.net.Uri.encode(system)}"
     }
@@ -63,6 +65,7 @@ fun KoverNavHost() {
     val toTab: (com.ark.kover.ui.components.KoverTab) -> Unit = { tab ->
         when (tab) {
             com.ark.kover.ui.components.KoverTab.Library -> navController.switchTab(Screen.Library.route)
+            com.ark.kover.ui.components.KoverTab.AutoScrape -> navController.switchTab(Screen.AutoScrape.route)
             com.ark.kover.ui.components.KoverTab.Scrapers -> navController.switchTab(Screen.Scrapers.route)
             com.ark.kover.ui.components.KoverTab.Generator -> navController.switchTab(Screen.Generator.route)
             com.ark.kover.ui.components.KoverTab.Translate -> navController.switchTab(Screen.Translate.route)
@@ -90,6 +93,12 @@ fun KoverNavHost() {
             LibraryScreen(
                 onSystemClick = { system -> navController.navigate(Screen.RomList.create(system)) },
                 onTabSelected = toTab,
+            )
+        }
+        composable(Screen.AutoScrape.route) {
+            AutoScrapeScreen(
+                onTabSelected = toTab,
+                onBack = back,
             )
         }
         composable(Screen.RomList.route) { entry ->

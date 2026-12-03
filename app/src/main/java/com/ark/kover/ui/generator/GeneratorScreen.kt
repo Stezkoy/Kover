@@ -13,11 +13,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -37,7 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.ark.kover.R
 import com.ark.kover.core.generator.GeneratorError
@@ -52,18 +50,18 @@ import com.ark.kover.core.library.LibraryRepository
 import com.ark.kover.core.library.SystemArtRepository
 import com.ark.kover.core.model.Rom
 import com.ark.kover.core.model.System
-import com.ark.kover.core.settings.AppSettings
 import com.ark.kover.core.settings.SettingsRepository
 import com.ark.kover.scraper.LibretroThumbnailsScraper
 import com.ark.kover.scraper.NeoAssetsScraper
+import com.ark.kover.scraper.ScreenScraperScraper
 import com.ark.kover.ui.components.ActionRow
 import com.ark.kover.ui.components.AppScaffold
-import com.ark.kover.ui.components.FieldLabel
 import com.ark.kover.ui.components.FocusableCard
 import com.ark.kover.ui.components.KoverButton
 import com.ark.kover.ui.components.KoverButtonStyle
 import com.ark.kover.ui.components.KoverChip
 import com.ark.kover.ui.components.KoverTab
+import com.ark.kover.ui.components.PlatformTile
 import com.ark.kover.ui.components.SectionTitle
 import com.ark.kover.ui.components.rememberInitialFocus
 import com.ark.kover.ui.theme.Dimens
@@ -78,10 +76,13 @@ class GeneratorViewModel @Inject constructor(
     private val catalog: RomCatalog,
     private val neoAssets: NeoAssetsScraper,
     private val libretro: LibretroThumbnailsScraper,
+    private val screenScraper: ScreenScraperScraper,
     val artRepo: SystemArtRepository,
     val service: GeneratorService,
 ) : ViewModel() {
     var romDirUri by mutableStateOf("")
+        private set
+    var settingsLoaded by mutableStateOf(false)
         private set
     var isScanning by mutableStateOf(false)
         private set
@@ -121,18 +122,25 @@ class GeneratorViewModel @Inject constructor(
                 if (outputUri == null && settings.generatorOutputUri.isNotBlank()) {
                     outputUri = Uri.parse(settings.generatorOutputUri)
                 }
+                settingsLoaded = true
             }
         }
     }
 
-    private fun primary(): com.ark.kover.core.scraper.Scraper =
-        if (source == GeneratorSource.NEOASSETS) neoAssets else libretro
+    private fun primary(): com.ark.kover.core.scraper.Scraper = when (source) {
+        GeneratorSource.NEOASSETS -> neoAssets
+        GeneratorSource.LIBRETRO -> libretro
+        GeneratorSource.SCREENSCRAPER -> screenScraper
+    }
 
-    private fun secondary(): com.ark.kover.core.scraper.Scraper =
-        if (source == GeneratorSource.NEOASSETS) libretro else neoAssets
+    private fun fallbackScrapers(): List<com.ark.kover.core.scraper.Scraper> {
+        val primary = primary()
+        return listOf(neoAssets, screenScraper, libretro).filter { it !== primary }
+    }
 
     fun supports(systemId: String): Boolean =
-        primary().supportsSystem(systemId) || (fallback && secondary().supportsSystem(systemId))
+        primary().supportsSystem(systemId) ||
+            (fallback && fallbackScrapers().any { it.supportsSystem(systemId) })
 
     val visibleSystems: List<System>
         get() = systems.filter { supports(it.id) }
@@ -140,9 +148,9 @@ class GeneratorViewModel @Inject constructor(
     fun scan(uri: String = romDirUri) {
         if (uri.isBlank()) return
         lastScannedUri = uri
+        isScanning = true
+        scanFailed = false
         viewModelScope.launch {
-            isScanning = true
-            scanFailed = false
             runCatching { catalog.scan(Uri.parse(uri)) }
                 .onSuccess { map ->
                     romsBySystem = map
@@ -233,7 +241,6 @@ fun GeneratorScreen(
     onBack: () -> Unit,
     viewModel: GeneratorViewModel = hiltViewModel(),
 ) {
-    val settings by viewModel.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
     val context = LocalContext.current
     val firstFocus = rememberInitialFocus()
     val service = viewModel.service
@@ -257,26 +264,8 @@ fun GeneratorScreen(
         breadcrumbs = listOf(stringResource(R.string.nav_generator)),
         onBack = onBack,
     ) {
-        FieldLabel(
-            text = stringResource(R.string.generator_rom_folder),
-            value = settings.romDirUri
-                .takeIf { it.isNotBlank() }
-                ?.let { EsDePaths.prettyPath(Uri.parse(it)) }
-                ?: stringResource(R.string.generator_not_set),
-        )
-        if (viewModel.isScanning) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Dimens.Gap6),
-            ) {
-                CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                Text(
-                    text = stringResource(R.string.generator_scanning),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        if (!viewModel.settingsLoaded) {
+            return@AppScaffold
         }
 
         if (viewModel.romDirUri.isBlank()) {
@@ -308,17 +297,14 @@ fun GeneratorScreen(
                 selected = viewModel.source == GeneratorSource.LIBRETRO,
                 onClick = { viewModel.toggleSource(GeneratorSource.LIBRETRO) },
             )
+            KoverChip(
+                label = "ScreenScraper",
+                selected = viewModel.source == GeneratorSource.SCREENSCRAPER,
+                onClick = { viewModel.toggleSource(GeneratorSource.SCREENSCRAPER) },
+            )
         }
-        val fallbackTitle = if (viewModel.source == GeneratorSource.NEOASSETS) {
-            R.string.generator_fallback_libretro
-        } else {
-            R.string.generator_fallback_neoassets
-        }
-        val fallbackDesc = if (viewModel.source == GeneratorSource.NEOASSETS) {
-            R.string.generator_fallback_libretro_desc
-        } else {
-            R.string.generator_fallback_neoassets_desc
-        }
+        val fallbackTitle = R.string.generator_fallback_other
+        val fallbackDesc = R.string.generator_fallback_other_desc
         GeneratorToggleRow(
             title = stringResource(fallbackTitle),
             subtitle = stringResource(fallbackDesc),
@@ -581,7 +567,7 @@ private fun GeneratorToggleRow(
 ) {
     FocusableCard(
         onClick = { onCheckedChange(!checked) },
-        modifier = Modifier.fillMaxWidth().height(56.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
     ) { focused ->
         Row(
@@ -602,7 +588,7 @@ private fun GeneratorToggleRow(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -610,58 +596,6 @@ private fun GeneratorToggleRow(
                 checked = checked,
                 onCheckedChange = null,
                 modifier = Modifier.width(44.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun PlatformTile(
-    label: String,
-    artUrl: String?,
-    placeholder: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    FocusableCard(
-        onClick = onClick,
-        selected = selected,
-        modifier = modifier.height(48.dp),
-        contentAlignment = Alignment.CenterStart,
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.Gap6),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (artUrl != null) {
-                    AsyncImage(
-                        model = artUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    Text(
-                        text = placeholder,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }

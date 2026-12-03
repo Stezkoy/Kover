@@ -13,6 +13,7 @@
     <string name="common_scanning">扫描中…</string>
     <string name="common_loading">加载中…</string>
     <string name="common_none">无</string>
+    <string name="common_all">全部</string>
     <string name="common_translate">翻译为%1$s</string>
     <string name="common_translating">翻译中…</string>
     <string name="common_of">%1$d / %2$d</string>
@@ -26,6 +27,7 @@
     <string name="nav_backups">备份</string>
     <string name="nav_settings">设置</string>
     <string name="nav_generator">生成器</string>
+    <string name="nav_autoscrape">自动刮削</string>
 
     <!-- Library -->
     <string name="library_systems">平台</string>
@@ -103,7 +105,6 @@
     <string name="assets_applying">下载中…</string>
     <string name="assets_failed">无法保存文件</string>
     <string name="assets_source_unsupported">该来源不支持 %1$s，请试试 SteamGridDB。</string>
-    <string name="assets_no_settings">请先在“启动器”设置中选择 ES-DE 文件夹。</string>
 
     <!-- Metadata editor -->
     <string name="meta_title">元数据</string>
@@ -131,7 +132,11 @@
     <string name="scrapers_ss_user">用户名（可选）</string>
     <string name="scraper_key_label">API 密钥</string>
     <string name="scrapers_ss_password">用户密码（可选）</string>
-    <string name="scrapers_ss_hint">凭据需在 screenscraper.fr 申请（开发者账号）。</string>
+    <string name="scrapers_ss_hint">登录 ScreenScraper 用户账号以使用你的配额。</string>
+    <string name="screenscraper_open_site">打开 ScreenScraper - 登录或注册</string>
+    <string name="screenscraper_account_hint">未登录时使用共享 API 配额。</string>
+    <string name="screenscraper_password">ScreenScraper 密码</string>
+    <string name="screenscraper_user">ScreenScraper 登录名</string>
     <string name="scrapers_saved">已保存</string>
     <string name="scrapers_configure">配置</string>
     <string name="scraper_howto">如何设置</string>
@@ -145,16 +150,13 @@
     <string name="scraper_testing">检查中…</string>
     <string name="scraper_test_ok">已连接</string>
     <string name="scraper_test_error">失败：%1$s</string>
-    <string name="scraper_quota">配额 %1$d / %2$d</string>
+    <string name="scraper_quota">剩余 %1$d / 共 %2$d</string>
     <string name="scraper_quota_unlimited">无限制</string>
     <string name="scrapers_soon">即将推出</string>
     <string name="scrapers_soon_section">即将推出</string>
     <string name="libretro_desc">复古封面、截图和标题画面（无需密钥）</string>
-    <string name="rawg_desc">现代游戏：描述、背景、截图</string>
     <string name="libretro_howto">无需密钥。图片来自 GitHub 上的开源 libretro-thumbnails 仓库。</string>
     <string name="libretro_open_site">打开图片仓库</string>
-    <string name="rawg_howto">1. 登录 rawg.io。\n2. 打开 API 文档页面并复制你的 API 密钥。\n3. 粘贴到下方。</string>
-    <string name="rawg_open_site">打开 API 密钥页面</string>
     <string name="steam_desc">Steam 游戏：描述、头图、截图（无需密钥）</string>
     <string name="steam_howto">无需密钥。数据来自公开的 Steam Store API。</string>
     <string name="steam_open_site">打开 Steam 商店</string>
@@ -265,8 +267,12 @@
     <string name="backups_prev">‹ 上一页</string>
     <string name="backups_next">下一页 ›</string>
     <string name="backups_page">%1$d / %2$d</string>
-    <string name="backups_no_launcher">请先为 %1$s 选择数据文件夹。</string>
     <string name="backups_open_launchers">打开启动器</string>
+    <string name="backups_clear">删除备份</string>
+    <string name="backups_clear_title">删除备份？</string>
+    <string name="backups_clear_body">将删除 %1$s 中的所有 Kover 备份。此操作无法撤销。</string>
+    <string name="backups_clear_confirm">删除</string>
+    <string name="backups_cleared">备份已删除</string>
     <string name="library_section_apps">应用与模拟器</string>
     <string name="library_section_android_games">Android 游戏</string>
     <string name="rom_view_grid">网格</string>
@@ -280,7 +286,7 @@
     <string name="about_esde_desc">Kover 写入 gamelist 和图片的 Android 启动器。</string>
     <string name="about_neoassets_desc">复古与现代主机、Android 游戏的元数据、本地化描述和系统艺术包。</string>
     <string name="about_sgdb_desc">现代平台的封面、同人图、标志和图标。</string>
-    <string name="about_screenscraper_desc">复古系统的元数据与媒体（需要账号）。</string>
+    <string name="about_screenscraper_desc">复古系统的元数据与媒体。</string>
     <string name="about_mymemory_desc">用于描述的免费机器翻译。</string>
     <string name="about_github_desc">更新检查与源代码。</string>
     <string name="about_launchers">支持的启动器</string>
@@ -310,7 +316,7 @@
     <string name="nav_translate">自动翻译</string>
     <string name="translate_title">自动翻译</string>
     <string name="translate_platforms">平台</string>
-    <string name="translate_platform_count">%1$s · %2$d</string>
+    <string name="translate_platform_count">%1$s (%2$d)</string>
     <string name="translate_target">目标语言</string>
     <string name="translate_games">游戏</string>
     <string name="translate_no_platforms">选择平台以翻译其描述。</string>
@@ -341,9 +347,45 @@
     <string name="translate_confirm_start">开始</string>
     <string name="translate_continue_hint">离开此屏幕后翻译仍会继续。</string>
     <string name="translate_settings_hint">请在设置中指定 ROM 文件夹。</string>
-    <string name="translate_launcher_hint">请先在设置中为 %1$s 选择数据文件夹。</string>
     <string name="translate_no_internet">没有网络连接。请连接网络后重试。</string>
     <string name="translate_provider_stopped">翻译服务无响应。在 %1$d 个错误后停止。</string>
+
+    <!-- Auto-scrape -->
+    <string name="autoscrape_title">自动刮削图片</string>
+    <string name="autoscrape_source">来源</string>
+    <string name="autoscrape_fallback">从其他来源补齐？</string>
+    <string name="autoscrape_fallback_desc">如果主要来源缺少部分图片，将尝试其他来源，可能会消耗其配额。</string>
+    <string name="autoscrape_metadata">填充元数据</string>
+    <string name="autoscrape_metadata_desc">描述、开发商、发行商、类型、发行日期和评分。</string>
+    <string name="autoscrape_description_language">描述语言</string>
+    <string name="autoscrape_description_language_hint">如果来源有该语言的描述则使用，否则使用其主要描述。</string>
+    <string name="autoscrape_overwrite">覆盖现有内容？</string>
+    <string name="autoscrape_overwrite_desc">替换已填充的图片和元数据字段。</string>
+    <string name="autoscrape_platforms">平台</string>
+    <string name="autoscrape_slots">填充内容</string>
+    <string name="autoscrape_only_empty">仅填充空槽位，不会覆盖已有图片。</string>
+    <string name="autoscrape_no_platforms">请至少选择一个平台。</string>
+    <string name="autoscrape_no_slots">请至少选择一种图片。</string>
+    <string name="autoscrape_summary">游戏：%1$d · 平台：%2$d · 图片类型：%3$d</string>
+    <string name="autoscrape_neostation">启动前请关闭 NeoStation：它会把数据库保留在内存中。</string>
+    <string name="autoscrape_running">%1$d / %2$d</string>
+    <string name="autoscrape_current">当前：%1$s</string>
+    <string name="autoscrape_continue_hint">即使离开此屏幕，任务也会继续。</string>
+    <string name="autoscrape_stop">停止</string>
+    <string name="autoscrape_stopping">正在停止…</string>
+    <string name="autoscrape_start">开始刮削</string>
+    <string name="autoscrape_network">没有网络连接。</string>
+    <string name="autoscrape_quota">NeoAssets 配额已用完。</string>
+    <string name="autoscrape_provider">来源停止响应，任务已停止。</string>
+    <string name="autoscrape_done">完成：游戏 %1$d · 图片 %2$d · 元数据 %3$d · 已填充：%4$d · 未找到：%5$d · 错误：%6$d</string>
+    <string name="autoscrape_stopped">已停止：游戏 %1$d · 图片 %2$d</string>
+    <string name="autoscrape_confirm_title">开始自动刮削？</string>
+    <string name="autoscrape_confirm_body">游戏：%1$d · 平台：%2$d · 来源：%3$s</string>
+    <string name="autoscrape_confirm_overwrite">现有图片和元数据将被替换。</string>
+    <string name="autoscrape_confirm_overwrite_art">现有图片将被替换。</string>
+    <string name="autoscrape_confirm_metadata">元数据字段将从来源填充；描述语言：%1$s。</string>
+    <string name="autoscrape_confirm_metadata_plain">元数据字段将从来源填充。</string>
+    <string name="autoscrape_confirm_fallback">如果主要来源没有图片，将尝试其他已启用的来源。</string>
 
     <!-- Generator -->
     <string name="generator_rom_folder">ROM 文件夹</string>
@@ -354,6 +396,8 @@
     <string name="generator_scan_failed">无法读取 ROM 文件夹。</string>
     <string name="generator_source">来源</string>
     <string name="generator_fallback_libretro">从 libretro 补齐？</string>
+    <string name="generator_fallback_other_desc">如果主要来源缺少部分图片，将尝试其他来源，可能会消耗其配额。</string>
+    <string name="generator_fallback_other">从其他来源补齐？</string>
     <string name="generator_fallback_neoassets_desc">如果 libretro 缺少部分图片。会消耗 NeoAssets 配额。</string>
     <string name="generator_fallback_libretro_desc">如果 NeoAssets 缺少部分图片。</string>
     <string name="generator_fallback_neoassets">从 NeoAssets 补齐？</string>

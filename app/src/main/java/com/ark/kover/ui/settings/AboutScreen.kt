@@ -36,7 +36,6 @@ fun AboutScreen(
 
     AppScaffold(
         selectedTab = KoverTab.Settings,
-        aboutSelected = true,
         onTabSelected = onTabSelected,
         breadcrumbs = listOf(stringResource(R.string.nav_settings), stringResource(R.string.about_title)),
         onBack = onBack,

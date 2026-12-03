@@ -32,7 +32,6 @@ data class AppSettings(
     // BuildConfig — see app/build.gradle.kts and local.properties (gitignored).
     val neoAssetsBearerKey: String = "",
     val steamGridDbToken: String = "",
-    val rawgApiKey: String = "",
     // ScreenScraper
     val ssDevId: String = "",
     val ssDevPassword: String = "",
@@ -89,7 +88,6 @@ class SettingsRepository @Inject constructor(
             backupOnChange = prefs[KEY_BACKUP] ?: false,
             neoAssetsBearerKey = validBearer,
             steamGridDbToken = sgdbToken,
-            rawgApiKey = prefs[KEY_RAWG_KEY] ?: "",
             ssDevId = prefs[KEY_SS_DEV_ID] ?: "",
             ssDevPassword = prefs[KEY_SS_DEV_PASSWORD] ?: "",
             ssUser = prefs[KEY_SS_USER] ?: "",
@@ -117,7 +115,6 @@ class SettingsRepository @Inject constructor(
                 neoAssetsBearerKey = (prefs[KEY_NA_BEARER] ?: "").trim()
                     .takeIf { it.startsWith("ns_") } ?: "",
                 steamGridDbToken = prefs[KEY_SGDB_TOKEN] ?: "",
-                rawgApiKey = prefs[KEY_RAWG_KEY] ?: "",
                 ssDevId = prefs[KEY_SS_DEV_ID] ?: "",
                 ssDevPassword = prefs[KEY_SS_DEV_PASSWORD] ?: "",
                 ssUser = prefs[KEY_SS_USER] ?: "",
@@ -140,7 +137,6 @@ class SettingsRepository @Inject constructor(
             prefs[KEY_BACKUP] = updated.backupOnChange
             prefs[KEY_NA_BEARER] = updated.neoAssetsBearerKey
             prefs[KEY_SGDB_TOKEN] = updated.steamGridDbToken
-            prefs[KEY_RAWG_KEY] = updated.rawgApiKey
             prefs[KEY_SS_DEV_ID] = updated.ssDevId
             prefs[KEY_SS_DEV_PASSWORD] = updated.ssDevPassword
             prefs[KEY_SS_USER] = updated.ssUser
@@ -165,7 +161,6 @@ class SettingsRepository @Inject constructor(
         private val KEY_BACKUP = androidx.datastore.preferences.core.booleanPreferencesKey("backup_on_change_v2")
         private val KEY_NA_BEARER = stringPreferencesKey("neoassets_bearer")
         private val KEY_SGDB_TOKEN = stringPreferencesKey("steamgriddb_token")
-        private val KEY_RAWG_KEY = stringPreferencesKey("rawg_api_key")
         private val KEY_SS_DEV_ID = stringPreferencesKey("screenscraper_dev_id")
         private val KEY_SS_DEV_PASSWORD = stringPreferencesKey("screenscraper_dev_password")
         private val KEY_SS_USER = stringPreferencesKey("screenscraper_user")

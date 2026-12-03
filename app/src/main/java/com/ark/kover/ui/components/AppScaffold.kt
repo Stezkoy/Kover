@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.List
@@ -92,12 +91,30 @@ private val TranslateIcon: ImageVector = ImageVector.Builder(
     fill = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Black),
 ).build()
 
+/** Material "collections" glyph: stacked pictures for the bulk artwork scraper. */
+private val AutoArtIcon: ImageVector = ImageVector.Builder(
+    name = "AutoArt",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).addPath(
+    pathData = androidx.compose.ui.graphics.vector.PathParser()
+        .parsePathString(
+            "M20,2H8c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V4c0," +
+                "-1.1 -0.9,-2 -2,-2zM20,16H8V4h12v12zM4,6H2v14c0,1.1 0.9,2 2,2h14v-2H4V6z" +
+                "M12,12l2,2 3,-3 4,4H9zM15,6c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z",
+        ).toNodes(),
+    fill = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Black),
+).build()
+
 enum class KoverTab(val icon: ImageVector) {
     Library(Icons.Filled.Home),
-    Scrapers(Icons.Filled.Search),
+    AutoScrape(AutoArtIcon),
     Generator(Icons.Filled.Star),
     Translate(TranslateIcon),
     Launcher(Icons.Filled.PlayArrow),
+    Scrapers(Icons.Filled.Search),
     Backups(Icons.Filled.List),
     Settings(Icons.Filled.Settings),
 }
@@ -106,10 +123,11 @@ enum class KoverTab(val icon: ImageVector) {
 fun navLabel(tab: KoverTab): String = stringResource(
     when (tab) {
         KoverTab.Library -> R.string.nav_library
-        KoverTab.Scrapers -> R.string.nav_scrapers
+        KoverTab.AutoScrape -> R.string.nav_autoscrape
         KoverTab.Generator -> R.string.nav_generator
         KoverTab.Translate -> R.string.nav_translate
         KoverTab.Launcher -> R.string.nav_launcher
+        KoverTab.Scrapers -> R.string.nav_scrapers
         KoverTab.Backups -> R.string.nav_backups
         KoverTab.Settings -> R.string.nav_settings
     },
@@ -123,7 +141,6 @@ fun navLabel(tab: KoverTab): String = stringResource(
 fun AppScaffold(
     selectedTab: KoverTab,
     onTabSelected: (KoverTab) -> Unit,
-    aboutSelected: Boolean = false,
     tabLabel: @Composable (KoverTab) -> String = { navLabel(it) },
     breadcrumbs: List<String> = emptyList(),
     onBack: (() -> Unit)? = null,
@@ -141,7 +158,6 @@ fun AppScaffold(
             selectedTab = selectedTab,
             onTabSelected = onTabSelected,
             tabLabel = tabLabel,
-            aboutSelected = aboutSelected,
         )
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             HeaderBar(breadcrumbs = breadcrumbs, onBack = onBack)
@@ -163,7 +179,6 @@ private fun SidebarRail(
     selectedTab: KoverTab,
     onTabSelected: (KoverTab) -> Unit,
     tabLabel: @Composable (KoverTab) -> String,
-    aboutSelected: Boolean,
 ) {
     val collapsed = UiState.sidebarCollapsed
     val railWidth: Dp = if (collapsed) 56.dp else Dimens.SidebarWidth
@@ -224,20 +239,9 @@ private fun SidebarRail(
                 SidebarItem(
                     label = tabLabel(tab),
                     icon = tab.icon,
-                    selected = tab == selectedTab && !aboutSelected,
+                    selected = tab == selectedTab,
                     collapsed = collapsed,
                     onClick = { onTabSelected(tab) },
-                )
-            }
-
-            val about = LocalAboutAction.current
-            if (about != null) {
-                SidebarItem(
-                    label = androidx.compose.ui.res.stringResource(com.ark.kover.R.string.about_title),
-                    icon = Icons.Filled.Info,
-                    selected = aboutSelected,
-                    collapsed = collapsed,
-                    onClick = about,
                 )
             }
         }

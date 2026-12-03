@@ -79,7 +79,15 @@ class SwitchableLauncherAdapter(
         system: String,
         romRelativePath: String,
         metadata: Metadata,
-    ) = pick().writeMetadata(resolver, launcherDirUri, system, romRelativePath, metadata)
+        descriptionLang: String,
+    ) = pick().writeMetadata(
+        resolver,
+        launcherDirUri,
+        system,
+        romRelativePath,
+        metadata,
+        descriptionLang,
+    )
 
     override suspend fun writeAsset(
         resolver: ContentResolver,

@@ -78,6 +78,7 @@ import com.ark.kover.ui.components.VideoSurface
 import com.ark.kover.ui.theme.Dimens
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -90,7 +91,7 @@ sealed interface AssetsMessage {
     data object NotFound : AssetsMessage
     data object NoScrapers : AssetsMessage
     data class Unsupported(val system: String) : AssetsMessage
-    data object NoLauncherDir : AssetsMessage
+    data class NoLauncherDir(val launcher: String) : AssetsMessage
     data class Applied(val kind: String) : AssetsMessage
     data object Failed : AssetsMessage
 }
@@ -104,14 +105,13 @@ class AssetEditorViewModel @Inject constructor(
     private val steamGridDb: SteamGridDbScraper,
     private val screenScraper: com.ark.kover.scraper.ScreenScraperScraper,
     private val libretro: com.ark.kover.scraper.LibretroThumbnailsScraper,
-    private val rawg: com.ark.kover.scraper.RawgScraper,
     private val steamStore: com.ark.kover.scraper.SteamStoreScraper,
     private val applyService: com.ark.kover.core.launcher.AssetApplyService,
 ) : ViewModel() {
 
     val settings = settingsRepo.settings
     private val allScrapers: List<Scraper> =
-        listOf(neoAssets, steamGridDb, libretro, steamStore, rawg)
+        listOf(neoAssets, steamGridDb, libretro, steamStore, screenScraper)
 
     private var enabledIds by mutableStateOf(
         setOf("neoassets", "steamgriddb", "libretro", "steam"),
@@ -159,6 +159,8 @@ class AssetEditorViewModel @Inject constructor(
         private set
     var found by mutableStateOf<Map<String, List<Asset>>>(emptyMap())
         private set
+    var gameLoaded by mutableStateOf(false)
+        private set
     var current by mutableStateOf<Map<String, List<Asset>>>(emptyMap())
         private set
     var sourceMetadata by mutableStateOf<Metadata?>(null)
@@ -186,9 +188,12 @@ class AssetEditorViewModel @Inject constructor(
         if (!started) {
             started = true
             query = rom.name
-            if (rom.system in EsDeSlots.nonRomSystems && "steamgriddb" in enabledIds) {
-                scraperId = "steamgriddb"
-            }
+            // Same default as every other platform: the first enabled source that
+            // supports this system. Android games therefore start on NeoAssets,
+            // while utility apps start on SteamGridDB.
+            scraperId = scrapers.firstOrNull { it.supportsSystem(rom.system) }?.id
+                ?: scrapers.firstOrNull()?.id
+                ?: scraperId
             if (initialSlot != null) selectedSlot = initialSlot
         }
         editorKinds = EsDeSlots.editorKindsFor(launcherType, rom.system)
@@ -210,9 +215,28 @@ class AssetEditorViewModel @Inject constructor(
 
     fun changeScraper(id: String) {
         if (id == scraperId) return
+        // Switching the source must not spend quota: only the Search button starts
+        // network requests. Clear the previous source results so they are not
+        // mistaken for results of the newly selected scraper.
+        searchJob?.cancel()
+        searchJob = null
         scraperId = id
-        search()
+        isSearching = false
+        candidates = emptyList()
+        selectedCandidate = null
+        found = emptyMap()
+        sourceMetadata = null
+        foundKind = selectedSlot
+        gameLoaded = false
+        message = AssetsMessage.None
+        val rom = repo.selectedRom
+        val next = allScrapers.firstOrNull { it.id == id }
+        if (rom != null && next != null && !next.supportsSystem(rom.system)) {
+            message = AssetsMessage.Unsupported(rom.system)
+        }
     }
+
+    private var searchJob: Job? = null
 
     fun search() {
         val rom = repo.selectedRom ?: return
@@ -226,14 +250,16 @@ class AssetEditorViewModel @Inject constructor(
             found = emptyMap()
             return
         }
+        searchJob?.cancel()
         isSearching = true
         message = AssetsMessage.Searching
         candidates = emptyList()
         selectedCandidate = null
         found = emptyMap()
         sourceMetadata = null
+        gameLoaded = false
         val term = query.ifBlank { rom.name }
-        viewModelScope.launch {
+        searchJob = viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 active.searchCandidates(rom.system, term, null)
             }
@@ -247,36 +273,38 @@ class AssetEditorViewModel @Inject constructor(
         }
     }
 
-    fun selectCandidate(candidate: GameCandidate) = loadCandidate(candidate)
+    fun selectCandidate(candidate: GameCandidate) {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch { loadCandidate(candidate) }
+    }
 
-    private fun loadCandidate(candidate: GameCandidate) {
+    private suspend fun loadCandidate(candidate: GameCandidate) {
         val rom = repo.selectedRom ?: return
         val active = scraper ?: return
         isSearching = true
         message = AssetsMessage.Searching
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { active.fetchFor(rom.system, candidate.id) }
-            isSearching = false
-            if (result == null) {
-                message = AssetsMessage.NotFound
-                return@launch
-            }
-            selectedCandidate = candidate
-            sourceMetadata = result.metadata
-            found = result.assets.groupBy { it.kind }
-            message = AssetsMessage.None
-            // Keep the chosen target slot; only pick a default source category
-            // when the current one has no results.
-            foundKind = if (found[selectedSlot].orEmpty().isNotEmpty()) selectedSlot
-            else found.keys.firstOrNull() ?: selectedSlot
+        val result = withContext(Dispatchers.IO) { active.fetchFor(rom.system, candidate.id) }
+        isSearching = false
+        if (result == null) {
+            message = AssetsMessage.NotFound
+            return
         }
+        selectedCandidate = candidate
+        sourceMetadata = result.metadata
+        found = result.assets.groupBy { it.kind }
+        gameLoaded = true
+        message = AssetsMessage.None
+        // Keep the chosen target slot; only pick a default source category
+        // when the current one has no results.
+        foundKind = if (found[selectedSlot].orEmpty().isNotEmpty()) selectedSlot
+        else found.keys.firstOrNull() ?: selectedSlot
     }
 
     fun apply(kind: String, asset: Asset) {
         val rom = repo.selectedRom ?: return
         val dirUri = settingsSnapshot.launcherDirUri
         if (dirUri.isBlank()) {
-            message = AssetsMessage.NoLauncherDir
+            message = AssetsMessage.NoLauncherDir(settingsSnapshot.launcherLabel)
             return
         }
         if (resolverSnapshot == null) return
@@ -349,7 +377,7 @@ fun EditAssetsScreen(
         if (settings.launcherDirUri.isBlank()) {
             EmptyState(
                 title = stringResource(R.string.launcher_not_set),
-                body = stringResource(R.string.assets_no_settings),
+                body = stringResource(R.string.roms_no_launcher, settings.launcherLabel),
                 action = {
                     ActionRow(
                         title = stringResource(R.string.nav_launcher),
@@ -505,10 +533,7 @@ fun EditAssetsScreen(
                         } else "",
                 )
                 val assets = viewModel.found[viewModel.foundKind].orEmpty()
-                val hasSearched = viewModel.candidates.isNotEmpty() ||
-                    viewModel.found.isNotEmpty() ||
-                    viewModel.message != AssetsMessage.None
-                if (assets.isEmpty() && hasSearched) {
+                if (!viewModel.isSearching && assets.isEmpty() && viewModel.gameLoaded) {
                     Text(
                         text = stringResource(R.string.assets_empty_slot),
                         style = MaterialTheme.typography.labelSmall,
@@ -751,7 +776,7 @@ private fun StatusLine(message: AssetsMessage, isSearching: Boolean) {
         AssetsMessage.NotFound -> stringResource(R.string.assets_not_found) to false
         AssetsMessage.NoScrapers -> stringResource(R.string.scrapers_none_enabled) to true
         AssetsMessage.Failed -> stringResource(R.string.assets_failed) to true
-        AssetsMessage.NoLauncherDir -> stringResource(R.string.assets_no_settings) to true
+        is AssetsMessage.NoLauncherDir -> stringResource(R.string.roms_no_launcher, message.launcher) to true
         is AssetsMessage.Unsupported -> stringResource(R.string.assets_source_unsupported, message.system) to false
         is AssetsMessage.Applied -> stringResource(R.string.assets_applied, slotLabel(message.kind)) to false
     }

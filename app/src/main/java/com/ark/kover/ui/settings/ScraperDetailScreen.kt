@@ -56,11 +56,13 @@ sealed interface TestResult {
 class ScraperDetailViewModel @Inject constructor(
     private val settingsRepo: SettingsRepository,
     private val neoAssets: com.ark.kover.scraper.NeoAssetsScraper,
+    private val screenScraper: com.ark.kover.scraper.ScreenScraperScraper,
     private val httpClient: okhttp3.OkHttpClient,
 ) : ViewModel() {
     val settings = settingsRepo.settings
 
     var field1 by mutableStateOf("")
+    var field2 by mutableStateOf("")
     var saved by mutableStateOf(false)
         private set
     var testRunning by mutableStateOf(false)
@@ -72,7 +74,10 @@ class ScraperDetailViewModel @Inject constructor(
         when (scraperId) {
             "neoassets" -> field1 = current.neoAssetsBearerKey
             "steamgriddb" -> field1 = current.steamGridDbToken
-            "rawg" -> field1 = current.rawgApiKey
+            "screenscraper" -> {
+                field1 = current.ssUser
+                field2 = current.ssPassword
+            }
         }
     }
 
@@ -82,7 +87,10 @@ class ScraperDetailViewModel @Inject constructor(
                 when (scraperId) {
                     "neoassets" -> current.copy(neoAssetsBearerKey = field1.trim())
                     "steamgriddb" -> current.copy(steamGridDbToken = field1.trim())
-                    "rawg" -> current.copy(rawgApiKey = field1.trim())
+                    "screenscraper" -> current.copy(
+                        ssUser = field1.trim(),
+                        ssPassword = field2.trim(),
+                    )
                     else -> current
                 }
             }
@@ -129,23 +137,6 @@ class ScraperDetailViewModel @Inject constructor(
                         }
                     }
 
-                    "rawg" -> {
-                        val key = field1.trim()
-                        if (key.isBlank()) {
-                            TestResult.Error("no token")
-                        } else {
-                            runCatching {
-                                val request = okhttp3.Request.Builder()
-                                    .url("https://api.rawg.io/api/games?key=$key&search=sonic&page_size=1")
-                                    .build()
-                                httpClient.newCall(request).execute().use { response ->
-                                    if (response.isSuccessful) TestResult.Ok()
-                                    else TestResult.Error("HTTP ${response.code}")
-                                }
-                            }.getOrElse { TestResult.Error(it.message ?: "error") }
-                        }
-                    }
-
                     "steam" -> {
                         runCatching {
                             val request = okhttp3.Request.Builder()
@@ -157,6 +148,18 @@ class ScraperDetailViewModel @Inject constructor(
                                 else TestResult.Error("HTTP ${response.code}")
                             }
                         }.getOrElse { TestResult.Error(it.message ?: "error") }
+                    }
+
+                    "screenscraper" -> {
+                        val info = screenScraper.testConnection(field1.trim(), field2.trim())
+                        if (info.ok) {
+                            TestResult.Ok(
+                                quotaRemaining = info.remaining,
+                                quotaLimit = info.limit,
+                            )
+                        } else {
+                            TestResult.Error("login")
+                        }
                     }
 
                     else -> TestResult.Error("not implemented")
@@ -177,7 +180,13 @@ fun ScraperDetailScreen(
 ) {
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
-    LaunchedEffect(scraperId, settings.neoAssetsBearerKey, settings.steamGridDbToken) {
+    LaunchedEffect(
+        scraperId,
+        settings.neoAssetsBearerKey,
+        settings.steamGridDbToken,
+        settings.ssUser,
+        settings.ssPassword,
+    ) {
         viewModel.load(settings, scraperId)
     }
 
@@ -186,7 +195,6 @@ fun ScraperDetailScreen(
         "steamgriddb" -> "SteamGridDB"
         "libretro" -> "libretro-thumbnails"
         "steam" -> "Steam Store"
-        "rawg" -> "RAWG"
         "screenscraper" -> "ScreenScraper"
         else -> stringResource(R.string.nav_scrapers)
     }
@@ -273,21 +281,31 @@ fun ScraperDetailScreen(
                 )
             }
 
-            "rawg" -> {
+            "screenscraper" -> {
                 Text(
-                    text = stringResource(R.string.rawg_howto),
+                    text = stringResource(R.string.scrapers_ss_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 ActionRow(
-                    title = "rawg.io/apidocs",
-                    subtitle = stringResource(R.string.rawg_open_site),
-                    onClick = { openUrl(context, "https://rawg.io/apidocs") },
+                    title = "screenscraper.fr",
+                    subtitle = stringResource(R.string.screenscraper_open_site),
+                    onClick = { openUrl(context, "https://www.screenscraper.fr/") },
                 )
-                SecretField(
-                    label = stringResource(R.string.scraper_key_label),
+                PlainField(
+                    label = stringResource(R.string.screenscraper_user),
                     value = viewModel.field1,
                     onChange = { viewModel.field1 = it },
+                )
+                SecretField(
+                    label = stringResource(R.string.screenscraper_password),
+                    value = viewModel.field2,
+                    onChange = { viewModel.field2 = it },
+                )
+                Text(
+                    text = stringResource(R.string.screenscraper_account_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -301,7 +319,7 @@ fun ScraperDetailScreen(
         }
 
         if (scraperId == "neoassets" || scraperId == "steamgriddb" ||
-            scraperId == "rawg" || scraperId == "steam"
+            scraperId == "steam" || scraperId == "screenscraper"
         ) {
             SectionTitle(text = stringResource(R.string.scraper_connection))
             androidx.compose.foundation.layout.Row(
@@ -352,6 +370,18 @@ private fun TestStatus(result: TestResult?) {
         style = MaterialTheme.typography.labelSmall,
         color = if (result is TestResult.Ok) MaterialTheme.colorScheme.primary
         else MaterialTheme.colorScheme.error,
+    )
+}
+
+@Composable
+private fun PlainField(label: String, value: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+        textStyle = MaterialTheme.typography.bodySmall,
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().height(54.dp),
     )
 }
 

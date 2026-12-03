@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -236,12 +237,12 @@ fun ActionRow(
 ) {
     FocusableCard(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(Dimens.CardMinHeight),
+        modifier = modifier.fillMaxWidth().heightIn(min = Dimens.CardMinHeight),
         focusRequester = focusRequester,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Dimens.CardHPadding, vertical = 6.dp),
     ) { focused ->
         Row(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.Gap8),
         ) {
@@ -265,7 +266,7 @@ fun ActionRow(
                         text = subtitle,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

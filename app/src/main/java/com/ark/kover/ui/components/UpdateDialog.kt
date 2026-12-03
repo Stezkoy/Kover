@@ -115,19 +115,6 @@ fun UpdateDialog(updates: UpdateRepository) {
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-
-                DialogButton(
-                    label = stringResource(R.string.updates_changelog),
-                    onClick = {
-                        if (info.url.isNotBlank()) {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(info.url)),
-                                )
-                            }
-                        }
-                    },
-                )
             }
         },
         confirmButton = {
@@ -145,8 +132,19 @@ fun UpdateDialog(updates: UpdateRepository) {
             }
         },
         dismissButton = {
-            DialogButton(stringResource(R.string.updates_later)) {
-                dismissedVersion = info.version
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Gap4)) {
+                DialogButton(stringResource(R.string.updates_changelog)) {
+                    if (info.url.isNotBlank()) {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(info.url)),
+                            )
+                        }
+                    }
+                }
+                DialogButton(stringResource(R.string.updates_later)) {
+                    dismissedVersion = info.version
+                }
             }
         },
     )

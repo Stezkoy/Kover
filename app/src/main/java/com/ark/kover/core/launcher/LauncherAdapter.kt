@@ -75,6 +75,7 @@ interface LauncherAdapter {
         system: String,
         romRelativePath: String,
         metadata: Metadata,
+        descriptionLang: String = "",
     )
 
     /** Write an asset file to the launcher's media folder. */

@@ -133,6 +133,15 @@ class BackupRepository @Inject constructor(
             result.sortedByDescending { it.timestamp }
         }
 
+    /** Deletes only the backup folder of the launcher whose folder is passed in. */
+    suspend fun clear(resolver: ContentResolver, launcherDirUri: Uri): Boolean =
+        withContext(Dispatchers.IO) {
+            val root = EsDePaths.resolve(launcherDirUri) ?: return@withContext false
+            val backupRoot = File(root, ".kover-backup")
+            if (!backupRoot.exists()) return@withContext true
+            runCatching { backupRoot.deleteRecursively() }.getOrDefault(false)
+        }
+
     // ------------------------------------------------------------------ metadata
 
     suspend fun saveMetadataBackup(

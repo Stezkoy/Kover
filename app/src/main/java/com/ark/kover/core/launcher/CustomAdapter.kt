@@ -132,6 +132,7 @@ class CustomAdapter(
         system: String,
         romRelativePath: String,
         metadata: Metadata,
+        descriptionLang: String,
     ) = withContext(Dispatchers.IO) {
         val root = root(launcherDirUri) ?: return@withContext
         val file = gamelistFile(root, system)
@@ -230,9 +231,7 @@ class CustomAdapter(
         if (!dir.exists() && !dir.mkdirs()) return@withContext
 
         val base = baseName(resolveFileName(system, gameName))
-        val ext = asset.url.substringAfterLast('/').substringAfterLast('.', "")
-            .substringBefore('?')
-            .ifBlank { extFromMime(asset.mime) }
+        val ext = MediaExtension.forAsset(asset) { extFromMime(it) }
 
         val candidates = dir.listFiles { f -> f.isFile && matches(f, base) }
             ?.sortedBy { it.name }

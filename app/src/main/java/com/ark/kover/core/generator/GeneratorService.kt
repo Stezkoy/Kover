@@ -16,6 +16,7 @@ import com.ark.kover.core.network.hasInternet
 import com.ark.kover.core.scraper.Scraper
 import com.ark.kover.scraper.LibretroThumbnailsScraper
 import com.ark.kover.scraper.NeoAssetsScraper
+import com.ark.kover.scraper.ScreenScraperScraper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +48,7 @@ class GeneratorService @Inject constructor(
     @ApplicationContext private val context: Context,
     private val neoAssets: NeoAssetsScraper,
     private val libretro: LibretroThumbnailsScraper,
+    private val screenScraper: ScreenScraperScraper,
     private val composer: GeneratorComposer,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -136,8 +138,13 @@ class GeneratorService @Inject constructor(
         job = scope.launch {
             var wasCancelled = false
             try {
-                val needsNeo = request.source == GeneratorSource.NEOASSETS ||
-                    (request.fallback && request.source != GeneratorSource.NEOASSETS)
+                val activeSources = buildList {
+                    add(request.source)
+                    if (request.fallback) addAll(
+                        GeneratorSource.entries.filter { it != request.source },
+                    )
+                }
+                val needsNeo = GeneratorSource.NEOASSETS in activeSources
                 if (needsNeo) {
                     val account = withContext(Dispatchers.IO) {
                         runCatching { neoAssets.accountInfo() }.getOrNull()
@@ -205,6 +212,16 @@ class GeneratorService @Inject constructor(
         job?.cancel()
     }
 
+    private fun scraperFor(source: GeneratorSource): Scraper = when (source) {
+        GeneratorSource.NEOASSETS -> neoAssets
+        GeneratorSource.LIBRETRO -> libretro
+        GeneratorSource.SCREENSCRAPER -> screenScraper
+    }
+
+    /** Fixed fallback priority; the primary source is always first. */
+    private fun fallbackScrapers(primary: Scraper): List<Scraper> =
+        listOf(neoAssets, screenScraper, libretro).filter { it !== primary }
+
     private suspend fun generateOne(
         root: DocumentFile,
         request: GeneratorRequest,
@@ -212,14 +229,21 @@ class GeneratorService @Inject constructor(
         rom: Rom,
         needed: Set<String>,
     ) {
-        val primary: Scraper = if (request.source == GeneratorSource.NEOASSETS) neoAssets else libretro
-        val secondary: Scraper = if (request.source == GeneratorSource.NEOASSETS) libretro else neoAssets
+        val primary = scraperFor(request.source)
+        val sources = buildList {
+            add(primary)
+            if (request.fallback) addAll(fallbackScrapers(primary))
+        }
 
-        var art = scrape(primary, rom, primary === neoAssets)
-        var extra: ScrapedArt? = null
-        if (request.fallback && (art == null || missing(art, needed))) {
-            extra = scrape(secondary, rom, secondary === neoAssets)
-            art = merge(art, extra)
+        val scraped = mutableListOf<Pair<Scraper, ScrapedArt>>()
+        var art: ScrapedArt? = null
+        for (source in sources) {
+            if (art != null && !missing(art, needed)) break
+            val extra = scrape(source, rom)
+            if (extra != null) {
+                scraped += source to extra
+                art = merge(art, extra)
+            }
         }
         if (art == null || !art.hasAny()) {
             skippedNoMatch++
@@ -229,11 +253,23 @@ class GeneratorService @Inject constructor(
         var bitmaps = downloadArt(art, needed)
         if (request.fallback && missingBitmaps(bitmaps, needed)) {
             // A URL can be present but fail to download (dead CDN object, timeout).
-            // Give the fallback source a chance to fill only those pieces.
-            if (extra == null) extra = scrape(secondary, rom, secondary === neoAssets)
-            if (extra != null) {
-                val retryKinds = needed.filter { bitmapFor(bitmaps, it) == null }
-                bitmaps = mergeBitmaps(bitmaps, downloadArt(extra, retryKinds.toSet()))
+            // Scrape the remaining sources and retry only the missing pieces.
+            for (source in sources) {
+                if (scraped.any { it.first === source }) continue
+                val extra = scrape(source, rom)
+                if (extra != null) {
+                    scraped += source to extra
+                    art = merge(art, extra)
+                }
+            }
+            for ((_, sourceArt) in scraped) {
+                if (!missingBitmaps(bitmaps, needed)) break
+                val retryKinds = needed.filter {
+                    bitmapFor(bitmaps, it) == null && hasUrl(sourceArt, it)
+                }.toSet()
+                if (retryKinds.isNotEmpty()) {
+                    bitmaps = mergeBitmaps(bitmaps, downloadArt(sourceArt, retryKinds))
+                }
             }
         }
         if (bitmaps.cover == null && bitmaps.screenshot == null &&
@@ -288,7 +324,6 @@ class GeneratorService @Inject constructor(
     private suspend fun scrape(
         scraper: Scraper,
         rom: Rom,
-        isNeo: Boolean,
     ): ScrapedArt? {
         val candidates = runCatching {
             withContext(Dispatchers.IO) {
@@ -299,7 +334,8 @@ class GeneratorService @Inject constructor(
             addError("${rom.fileName}: ${it.message.orEmpty()}")
             emptyList()
         }
-        if (isNeo) delay(neoDelayMs)
+        if (scraper === neoAssets) delay(neoDelayMs)
+        if (scraper === screenScraper) delay(250)
         val candidate = candidates.firstOrNull() ?: return null
         val result = runCatching {
             withContext(Dispatchers.IO) {
@@ -310,7 +346,8 @@ class GeneratorService @Inject constructor(
             addError("${rom.fileName}: ${it.message.orEmpty()}")
             null
         }
-        if (isNeo) delay(neoDelayMs)
+        if (scraper === neoAssets) delay(neoDelayMs)
+        if (scraper === screenScraper) delay(250)
         val scraped = result?.toScraped()?.let {
             if (it.gameName.isBlank()) it.copy(gameName = rom.name) else it
         }
@@ -375,6 +412,14 @@ class GeneratorService @Inject constructor(
         "logo" -> art.logo
         "fanart" -> art.fanart
         else -> null
+    }
+
+    private fun hasUrl(art: ScrapedArt, kind: String): Boolean = when (kind) {
+        "cover" -> art.coverUrl != null
+        "screenshot" -> art.screenshotUrl != null
+        "logo" -> art.logoUrl != null
+        "fanart" -> art.fanartUrl != null
+        else -> false
     }
 
     private fun missingBitmaps(art: GeneratorArt, needed: Set<String>): Boolean =

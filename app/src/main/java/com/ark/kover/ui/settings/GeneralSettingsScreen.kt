@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -57,6 +59,7 @@ import com.ark.kover.ui.components.KoverButton
 import com.ark.kover.ui.components.KoverButtonStyle
 import com.ark.kover.ui.components.KoverChip
 import com.ark.kover.ui.components.KoverTab
+import com.ark.kover.ui.components.LocalAboutAction
 import com.ark.kover.ui.components.SectionTitle
 import com.ark.kover.ui.theme.AppThemePreset
 import com.ark.kover.ui.theme.Dimens
@@ -129,6 +132,7 @@ fun GeneralSettingsScreen(
     viewModel: GeneralSettingsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val about = LocalAboutAction.current
     val settings by viewModel.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
     var manageStorageGranted by remember {
         mutableStateOf(Environment.isExternalStorageManager())
@@ -181,7 +185,7 @@ fun GeneralSettingsScreen(
                     ).apply { data = Uri.parse("package:${context.packageName}") }
                     runCatching { storagePermission.launch(intent) }
                 },
-                modifier = Modifier.fillMaxWidth().height(64.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp),
             ) { focused ->
                 Column {
@@ -369,6 +373,18 @@ fun GeneralSettingsScreen(
             )
         }
 
+        if (about != null) {
+            SectionTitle(
+                text = stringResource(R.string.about_title),
+                modifier = Modifier.padding(top = Dimens.Gap6),
+            )
+            ActionRow(
+                title = stringResource(R.string.about_title),
+                subtitle = stringResource(R.string.about_tagline),
+                onClick = about,
+            )
+        }
+
     }
 }
 
@@ -391,7 +407,7 @@ private fun SettingsToggleRow(
 ) {
     FocusableCard(
         onClick = { onCheckedChange(!checked) },
-        modifier = Modifier.fillMaxWidth().height(52.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
     ) { focused ->
         Row(
@@ -413,7 +429,7 @@ private fun SettingsToggleRow(
                         text = subtitle,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }

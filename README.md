@@ -49,7 +49,7 @@ Switching between launchers takes one tap; each remembers its own data folder.
 
 A separate **Generator** section builds image packs from scratch — the active launcher is not used:
 
-- source: **NeoAssets** or **libretro-thumbnails**, with an optional fallback to the other;
+- source: **NeoAssets**, **libretro-thumbnails** or **ScreenScraper**, with an optional fallback to the other sources;
 - formats: **1024×1024** icons and **1280×960** miximages;
 - four layouts: **Classic**, **Hero**, **Icon Cover**, **Minimal**;
 - output: `{preset}-{size}/{system}/{ROM}.png` in a folder you choose; existing files are kept unless overwrite is enabled.
@@ -65,8 +65,7 @@ ROMs are scanned from the configured ROM folder and artwork is scraped on demand
 | **SteamGridDB** | personal API token | covers, heroes/fanart, logos, icons (all pages) |
 | **libretro-thumbnails** | none | box art, snapshots, title screens, logos |
 | **Steam Store** | none | description, genres, developer, release date, Metacritic score, header art, screenshots |
-| **RAWG** | personal key | description, rating, genres, background, screenshots |
-| **ScreenScraper** | — | coming soon |
+| **ScreenScraper** | personal account optional | metadata, covers, screenshots, logos, manuals, videos |
 
 Each scraper has a setup screen with instructions, a link to its key page and a **Check
 connection** button. Disabled scrapers disappear from the editors.
@@ -79,6 +78,12 @@ connection** button. Disabled scrapers disappear from the editors.
 - **Auto-translate**: translate descriptions for whole platforms into the target language, with
   statuses, progress, cancel and a report. The job continues if you leave the screen; originals
   are kept when backups are enabled.
+- **Auto-scrape**: fill artwork (all slots, including video, manuals and generated miximages)
+  and metadata for selected platforms (or all of them) from one source, with an optional fallback
+  to the other sources. Metadata description language can be selected for NeoAssets (10 languages)
+  and ScreenScraper (EN/FR/DE/ES/IT/PT); other sources use their default description. Only empty
+  fields are filled by default; the overwrite switch replaces existing artwork and metadata. The job
+  has progress, cancel and a report and continues if you leave the screen.
 - **Artwork**: all 11 ES-DE slots (covers, back covers, fanart, screenshots, videos, logos,
   title screens, manuals, 3D boxes, physical media, mix images). Results are grouped by source
   category, and **the source category is independent from the target slot** — a SteamGridDB icon
@@ -153,7 +158,6 @@ connection** button. Disabled scrapers disappear from the editors.
   if you are about to rewrite a lot of artwork.
 - **Custom folder format** is Kover's own: one `gamelist.xml` per system and one file per slot,
   named after the ROM file. It is readable, but it is not an ES-DE-compatible format.
-- **RAWG** depends on their service availability; the rest work without registration.
 
 ## Requirements
 
@@ -168,7 +172,7 @@ See [LICENSE](LICENSE). Third-party components and their licenses are listed in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Game titles, cover art and trademarks belong to their respective owners. Kover is not affiliated
-with ES-DE, NeoStation, Cocoon, Daijisho, iiSU, NeoAssets, SteamGridDB, Steam, RAWG or ScreenScraper.
+with ES-DE, NeoStation, Cocoon, Daijisho, iiSU, NeoAssets, SteamGridDB, Steam or ScreenScraper.
 
 ## Links
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -114,19 +115,14 @@ fun ScraperListScreen(
             onClick = { onScraperClick("steam") },
         )
         ScraperRow(
-            title = "RAWG",
-            subtitle = stringResource(R.string.rawg_desc),
-            enabled = settings.isScraperEnabled("rawg"),
-            configured = settings.rawgApiKey.isNotBlank(),
-            onToggle = { viewModel.setEnabled("rawg", it) },
-            onClick = { onScraperClick("rawg") },
+            title = "ScreenScraper",
+            subtitle = stringResource(R.string.about_screenscraper_desc),
+            enabled = settings.isScraperEnabled("screenscraper"),
+            configured = com.ark.kover.BuildConfig.SCREENSCRAPER_DEV_ID.isNotBlank() ||
+                settings.ssDevId.isNotBlank(),
+            onToggle = { viewModel.setEnabled("screenscraper", it) },
+            onClick = { onScraperClick("screenscraper") },
         )
-
-        SectionTitle(
-            text = stringResource(R.string.scrapers_soon_section),
-            modifier = Modifier.padding(top = Dimens.Gap6),
-        )
-        SoonRow("ScreenScraper", stringResource(R.string.about_screenscraper_desc))
     }
 }
 
@@ -141,7 +137,7 @@ private fun ScraperRow(
 ) {
     FocusableCard(
         onClick = { onToggle(!enabled) },
-        modifier = Modifier.fillMaxWidth().height(52.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
     ) { focused ->
         Row(
@@ -175,7 +171,7 @@ private fun ScraperRow(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -198,7 +194,7 @@ private fun SoonRow(title: String, subtitle: String) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
         shape = MaterialTheme.shapes.small,
-        modifier = Modifier.fillMaxWidth().height(44.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp),
@@ -216,7 +212,7 @@ private fun SoonRow(title: String, subtitle: String) {
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
