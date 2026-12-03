@@ -119,20 +119,6 @@ fun UpdateDialog(updates: UpdateRepository) {
         },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Gap4)) {
-                if (downloaded != null && !updates.isDownloading) {
-                    DialogButton(stringResource(R.string.updates_install)) {
-                        updates.install()
-                        dismissedVersion = info.version
-                    }
-                } else if (!updates.isDownloading) {
-                    DialogButton(stringResource(R.string.updates_download)) {
-                        scope.launch { updates.download() }
-                    }
-                }
-            }
-        },
-        dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Gap4)) {
                 DialogButton(stringResource(R.string.updates_changelog)) {
                     if (info.url.isNotBlank()) {
                         runCatching {
@@ -144,6 +130,16 @@ fun UpdateDialog(updates: UpdateRepository) {
                 }
                 DialogButton(stringResource(R.string.updates_later)) {
                     dismissedVersion = info.version
+                }
+                if (downloaded != null && !updates.isDownloading) {
+                    DialogButton(stringResource(R.string.updates_install)) {
+                        updates.install()
+                        dismissedVersion = info.version
+                    }
+                } else if (!updates.isDownloading) {
+                    DialogButton(stringResource(R.string.updates_download)) {
+                        scope.launch { updates.download() }
+                    }
                 }
             }
         },
@@ -162,5 +158,6 @@ private fun DialogButton(
         label = label,
         onClick = onClick,
         style = KoverButtonStyle.Text,
+        compact = true,
     )
 }
