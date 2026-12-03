@@ -69,6 +69,7 @@ import com.ark.kover.ui.components.AppScaffold
 import com.ark.kover.ui.components.EmptyState
 import com.ark.kover.ui.components.KoverTab
 import com.ark.kover.ui.components.PlatformTile
+import com.ark.kover.ui.components.PlatformTilesSkeleton
 import com.ark.kover.ui.components.rememberInitialFocus
 import com.ark.kover.ui.theme.Dimens
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -188,21 +189,13 @@ class TranslateViewModel @Inject constructor(
         if (selectedSystems != draft.selectedSystems) selectedSystems = draft.selectedSystems
         if (page != draft.page) page = draft.page
         if (romDirUri.isBlank()) return
-        if (loadedFor == launcher && repo.hasData) return
-        loadedFor = launcher
+        val scope = "$launcher|$romDirUri"
+        if (loadedFor == scope && repo.hasData) return
+        loadedFor = scope
         viewModelScope.launch {
-            repo.clear()
-            games = emptyList()
-            statuses = emptyMap()
-            sourceLengths = emptyMap()
             isLoading = selectedSystems.isNotEmpty()
-            val cached = repo.loadCache(romDirUri, launcher)
-            val stale = System.currentTimeMillis() - repo.lastScanAt > 24L * 60 * 60 * 1000
-            if (!cached || stale) {
-                withContext(Dispatchers.IO) {
-                    repo.scan(context.contentResolver, Uri.parse(romDirUri))
-                }
-            }
+            repo.ensureLoaded(context.contentResolver, romDirUri, launcher)
+            isLoading = false
         }
     }
 
@@ -467,6 +460,8 @@ fun TranslateScreen(
                     }
                 }
             }
+        } else if (repo.isPreparing) {
+            PlatformTilesSkeleton()
         }
 
         SectionHeader(stringResource(R.string.translate_target))

@@ -64,6 +64,7 @@ import com.ark.kover.ui.components.KoverButton
 import com.ark.kover.ui.components.KoverChip
 import com.ark.kover.ui.components.KoverTab
 import com.ark.kover.ui.components.PlatformTile
+import com.ark.kover.ui.components.PlatformTilesSkeleton
 import com.ark.kover.ui.components.SectionTitle
 import com.ark.kover.ui.components.rememberInitialFocus
 import com.ark.kover.ui.theme.Dimens
@@ -205,21 +206,15 @@ class AutoScrapeViewModel @Inject constructor(
         }
         normalizeDescriptionLang()
         if (romDirUri.isBlank()) return
-        if (loadedFor == launcher && repo.hasData) {
+        val scope = "$launcher|$romDirUri"
+        if (loadedFor == scope && repo.hasData) {
             normalizeSlots()
             return
         }
-        loadedFor = launcher
+        loadedFor = scope
         viewModelScope.launch {
-            repo.clear()
             isLoading = true
-            val cached = repo.loadCache(romDirUri, launcher)
-            val stale = System.currentTimeMillis() - repo.lastScanAt > 24L * 60 * 60 * 1000
-            if (!cached || stale) {
-                withContext(Dispatchers.IO) {
-                    repo.scan(context.contentResolver, Uri.parse(romDirUri))
-                }
-            }
+            repo.ensureLoaded(context.contentResolver, romDirUri, launcher)
             isLoading = false
             normalizeSlots()
         }
@@ -597,6 +592,8 @@ fun AutoScrapeScreen(
                     }
                 }
             }
+        } else if (repo.isPreparing) {
+            PlatformTilesSkeleton()
         }
 
         SectionTitle(text = stringResource(R.string.autoscrape_slots))

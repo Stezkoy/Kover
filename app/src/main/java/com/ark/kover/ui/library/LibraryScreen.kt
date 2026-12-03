@@ -48,6 +48,7 @@ import com.ark.kover.ui.components.EmptyState
 import com.ark.kover.ui.components.FocusableCard
 import com.ark.kover.ui.components.KoverChip
 import com.ark.kover.ui.components.KoverTab
+import com.ark.kover.ui.components.PlatformTilesSkeleton
 import com.ark.kover.ui.components.SectionTitle
 import com.ark.kover.ui.components.rememberInitialFocus
 import com.ark.kover.ui.theme.Dimens
@@ -96,14 +97,8 @@ fun LibraryScreen(
 
     LaunchedEffect(romDirUri, launcher, launcherDirUri) {
         if (romDirUri.isNotBlank() && launcherDirUri.isNotBlank()) {
-            // The library differs per launcher (NeoStation adds Android games), so
-            // start from a clean state and restore that launcher's own cache.
-            repo.clear()
-            val cached = repo.loadCache(romDirUri, launcher)
-            val stale = java.lang.System.currentTimeMillis() - repo.lastScanAt > 24L * 60 * 60 * 1000
-            if (!cached || stale) {
-                viewModel.scan(context.contentResolver, Uri.parse(romDirUri))
-            }
+            // Shared loader: keeps the current snapshot visible while cache/scan is read.
+            repo.ensureLoaded(context.contentResolver, romDirUri, launcher)
         }
     }
     LaunchedEffect(Unit) {
@@ -180,7 +175,12 @@ fun LibraryScreen(
                 )
             }
 
-            repo.systems.isEmpty() && !repo.isScanning -> {
+            repo.systems.isEmpty() && (repo.isPreparing || repo.isScanning) -> {
+                SectionTitle(text = stringResource(R.string.library_systems))
+                PlatformTilesSkeleton(rows = 2)
+            }
+
+            repo.systems.isEmpty() && !repo.isScanning && !repo.isPreparing -> {
                 EmptyState(
                     title = stringResource(R.string.library_empty_title),
                     body = stringResource(R.string.library_empty_body),
