@@ -442,10 +442,12 @@ class NeoStationAdapter(
                 return@withContext
             }
             val database = db(launcherDir) ?: return@withContext
-            val sysId = database.use { systemIds(it)[system.lowercase()] } ?: return@withContext
-            base = database.use { d ->
-                romFileName(d, sysId, gameName)?.let { baseName(it) } ?: gameName
+            val resolved = database.use { d ->
+                val id = systemIds(d)[system.lowercase()] ?: return@withContext
+                id to (romFileName(d, id, gameName)?.let { baseName(it) } ?: gameName)
             }
+            val sysId = resolved.first
+            base = resolved.second
             dir = File(launcherDir, "media/$sysId/$neoKind")
         }
         if (!dir.exists() && !dir.mkdirs()) return@withContext

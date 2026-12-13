@@ -38,59 +38,120 @@ class NeoAssetsScraper @Inject constructor(
 
     /** ES-DE folder name -> NeoAssets system id. */
     private val systemMap = mapOf(
+        "3do" to "3do",
+        "amstradcpc" to "cpc",
+        "cpc" to "cpc",
+        "arcade" to "arcade",
+        "arcadeclassics" to "arcadeclassics",
+        "mame" to "arcade",
+        "fbneo" to "arcade",
+        "atari2600" to "2600",
+        "atari5200" to "5200",
+        "atari7800" to "7800",
+        "atarijaguar" to "jag",
+        "atarijaguarcd" to "jagcd",
+        "atarilynx" to "lynx",
+        "lynx" to "lynx",
+        "atarist" to "ast",
+        "atomiswave" to "aw",
+        "bbcmicro" to "bbcmicro",
+        "colecovision" to "cv",
+        "c64" to "c64",
+        "cps1" to "cps1",
+        "cps2" to "cps2",
+        "cps3" to "cps3",
+        "arcadia" to "a2001",
+        "channelf" to "chf",
+        "fds" to "fds",
+        "gb" to "gb",
+        "gba" to "gba",
+        "gbc" to "gbc",
+        "gameandwatch" to "gw",
+        "intellivision" to "intv",
+        "odyssey2" to "mo2",
+        "videopac" to "mo2",
+        "megaduck" to "duck",
+        "xbox360" to "xbox360",
+        "dos" to "dos",
+        "msx" to "msx",
+        "msx2" to "msx2",
+        "msx2plus" to "msx2plus",
+        "pc98" to "pc98",
+        "pcenginecd" to "tgcd",
+        "tg-cd" to "tgcd",
+        "supergrafx" to "sgx",
+        "pcengine" to "tg16",
+        "pce" to "tg16",
+        "tg16" to "tg16",
+        "pcfx" to "pcfx",
+        "neogeo" to "neogeo",
+        "neogeocd" to "ngcd",
+        "ngp" to "ngp",
+        "ngpc" to "ngpc",
+        "3ds" to "3ds",
+        "n3ds" to "3ds",
+        "n64" to "n64",
+        "nds" to "ds",
+        "ds" to "ds",
+        "nes" to "nes",
+        "famicom" to "nes",
         "gc" to "gc",
         "ngc" to "gc",
         "switch" to "switch",
         "wii" to "wii",
-        "wiiu" to null,
-        "nes" to "nes",
-        "famicom" to "nes",
-        "snes" to "snes",
-        "sfc" to "snes",
-        "n64" to "n64",
-        "gb" to "gb",
-        "gbc" to "gbc",
-        "gba" to "gba",
-        "nds" to "ds",
-        "ds" to "ds",
-        "3ds" to "3ds",
-        "ps1" to "ps1",
-        "psx" to "ps1",
-        "ps2" to "ps2",
-        "psp" to "psp",
-        "vita" to "vita",
+        "wiiu" to "wiiu",
+        "cdi" to "cdi",
+        "pokemini" to "mini",
+        "scummvm" to "scummvm",
+        "sega32x" to "32x",
+        "32x" to "32x",
+        "segacd" to "scd",
+        "scd" to "scd",
+        "dreamcast" to "dc",
+        "dc" to "dc",
+        "gamegear" to "gg",
+        "gg" to "gg",
         "genesis" to "genesis",
         "megadrive" to "genesis",
         "md" to "genesis",
-        "saturn" to "saturn",
-        "dreamcast" to "dc",
-        "dc" to "dc",
-        "gg" to "gg",
-        "gamegear" to "gg",
-        "sms" to "sms",
         "mastersystem" to "sms",
-        "pce" to "tg16",
-        "tg16" to "tg16",
-        "ngp" to "ngp",
-        "ngpc" to "ngpc",
-        "ws" to "ws",
-        "wonderswan" to "ws",
-        "wsc" to "wsc",
-        "vb" to "vb",
+        "sms" to "sms",
+        "model3" to "model3",
+        "naomi" to "naomi",
+        "naomi2" to "naomi2",
+        "naomigd" to "naomigd",
+        "saturn" to "sat",
+        "sat" to "sat",
+        "sg-1000" to "sg1k",
+        "sg1000" to "sg1k",
+        "x68000" to "sharpx68000",
+        "sharpx68000" to "sharpx68000",
+        "ps1" to "ps1",
+        "psx" to "ps1",
+        "ps2" to "ps2",
+        "ps3" to "ps3",
+        "psp" to "psp",
+        "vita" to "vita",
+        "psvita" to "vita",
+        "snes" to "snes",
+        "sfc" to "snes",
+        "tic80" to "tic80",
+        "triforce" to "triforce",
+        "vectrex" to "vect",
+        "vect" to "vect",
+        "vic20" to "vic20",
         "virtualboy" to "vb",
-        "arcade" to "arc",
-        "mame" to "arc",
-        "fbneo" to "arc",
-        "neogeo" to "neogeo",
-        "scummvm" to "scummvm",
+        "vb" to "vb",
+        "wonderswan" to "ws",
+        "ws" to "ws",
+        "wonderswancolor" to "wsc",
+        "wsc" to "wsc",
+        "watara" to "wsv",
+        "wsv" to "wsv",
+        "zxspectrum" to "zxspectrum",
+        "xbox" to "xbox",
         "android" to "android",
         "androidgames" to "android",
-        "xbox" to "xbox",
-        "xbox360" to "xbox360",
-        "xboxone" to "xboxone",
-        "atari2600" to "2600",
-        "atari7800" to "7800",
-        "c64" to "c64",
         "amiga" to null,
     )
 
@@ -124,6 +185,33 @@ class NeoAssetsScraper @Inject constructor(
             android.util.Log.d("NeoAssets", "system '$system' is not in the catalog, skipping")
             return null
         }
+        for (attempt in searchAttempts(name)) {
+            val dto = requestGame(candidateSystem, attempt, md5) ?: continue
+            val game = dto.game ?: continue
+            val result = mapToResult(game, system, dto.matched_by)
+            game.id?.let { recent[it] = result }
+            return result
+        }
+        return null
+    }
+
+    /** Try the exact name first, then a punctuation-tolerant variant. */
+    private fun searchAttempts(name: String): List<String> {
+        val original = name.trim()
+        if (original.isBlank()) return listOf("")
+        val simplified = original
+            .replace(" - ", " ")
+            .replace(Regex("\\s+and\\s+", RegexOption.IGNORE_CASE), " & ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        return listOf(original, simplified).filter { it.isNotBlank() }.distinct()
+    }
+
+    private suspend fun requestGame(
+        candidateSystem: String,
+        name: String,
+        md5: String?,
+    ): NeoAssetsResponse? {
         val s = settings.settings.first()
         val clientId = com.ark.kover.BuildConfig.NEOASSETS_CLIENT_ID
         val clientSecret = com.ark.kover.BuildConfig.NEOASSETS_CLIENT_SECRET
@@ -158,11 +246,7 @@ class NeoAssetsScraper @Inject constructor(
                     return null
                 }
                 val body = response.body?.string() ?: return null
-                val dto = json.decodeFromString<NeoAssetsResponse>(body)
-                val game = dto.game ?: return null
-                val result = mapToResult(game, system, dto.matched_by)
-                game.id?.let { recent[it] = result }
-                result
+                json.decodeFromString<NeoAssetsResponse>(body)
             }
         } catch (e: Exception) {
             android.util.Log.e("NeoAssets", "search failed", e)

@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,9 +37,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.ark.kover.R
+import com.ark.kover.core.launcher.AssetApplyService
 import com.ark.kover.core.launcher.LauncherAdapter
 import com.ark.kover.core.library.LibraryRepository
 import com.ark.kover.core.model.Asset
@@ -61,6 +64,7 @@ import com.ark.kover.ui.components.Thumb
 import com.ark.kover.ui.theme.Dimens
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -70,6 +74,7 @@ class RomCardViewModel @Inject constructor(
     val repo: LibraryRepository,
     private val launcher: LauncherAdapter,
     private val settingsRepo: SettingsRepository,
+    private val applyService: AssetApplyService,
 ) : ViewModel() {
 
     val settings = settingsRepo.settings
@@ -85,10 +90,35 @@ class RomCardViewModel @Inject constructor(
     /** Slots supported by the active launcher (used when reloading after miximage). */
     private var kinds: List<String> = EsDeSlots.all
 
+    private var loadJob: Job? = null
+    private var lastResolver: ContentResolver? = null
+    private var lastDir: Uri? = null
+    private var lastRom: Rom? = null
+
+    init {
+        // A replaced file may finish downloading after the editor is closed.
+        viewModelScope.launch {
+            applyService.results.collect { result ->
+                val rom = lastRom ?: return@collect
+                val dir = lastDir ?: return@collect
+                val resolver = lastResolver ?: return@collect
+                if (result.success && result.system == rom.system &&
+                    result.gameName == rom.name
+                ) {
+                    load(resolver, dir, rom, kinds)
+                }
+            }
+        }
+    }
+
     fun load(resolver: ContentResolver, launcherDirUri: Uri, rom: Rom, kinds: List<String>) {
         this.kinds = kinds
+        lastResolver = resolver
+        lastDir = launcherDirUri
+        lastRom = rom
+        loadJob?.cancel()
         isLoading = true
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             val meta = withContext(Dispatchers.IO) {
                 launcher.readMetadata(resolver, launcherDirUri, rom.system, rom.relativePath)
             }
@@ -178,6 +208,20 @@ fun RomCardScreen(
         if (rom != null && launcherDirUri.isNotBlank()) {
             viewModel.load(context.contentResolver, Uri.parse(launcherDirUri), rom, slotKinds)
         }
+    }
+
+    // Returning from the editor must show the newly applied file immediately.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, rom?.id, launcherDirUri, settings.launcherType) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME &&
+                rom != null && launcherDirUri.isNotBlank()
+            ) {
+                viewModel.load(context.contentResolver, Uri.parse(launcherDirUri), rom, slotKinds)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     if (rom == null) {

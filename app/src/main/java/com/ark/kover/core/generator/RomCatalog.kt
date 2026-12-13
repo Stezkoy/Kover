@@ -2,6 +2,7 @@ package com.ark.kover.core.generator
 
 import android.net.Uri
 import com.ark.kover.core.launcher.EsDePaths
+import com.ark.kover.core.launcher.PlatformExtensions
 import com.ark.kover.core.matcher.NameNormalizer
 import com.ark.kover.core.model.Rom
 import kotlinx.coroutines.Dispatchers
@@ -45,10 +46,7 @@ class RomCatalog @Inject constructor(
             val systemId = systemDir.name.lowercase()
             if (systemId.startsWith(".") || systemId in skippedSystems) return@forEach
             val roms = systemDir.walkTopDown()
-                .filter { file ->
-                    val ext = file.extension.lowercase()
-                    file.isFile && ext.isNotBlank() && ext !in excludedExtensions
-                }
+                .filter { file -> PlatformExtensions.isRom(systemId, file) }
                 .mapNotNull { file ->
                     val ext = file.extension.lowercase()
                     val relative = runCatching {

@@ -24,26 +24,26 @@ class EsDeAdapter @Inject constructor(
     override val id = "es-de"
     override val displayName = "ES-DE"
 
-    /** File extensions that are never ROMs. */
-    private val excludedExtensions = setOf(
-        "txt", "log", "md", "json", "xml", "csv",
-        "mp3", "wav", "ogg", "flac", "m4a",
-        "mp4", "avi", "mkv", "mov",
-        "bak", "tmp", "ini", "cfg",
-        "html", "htm", "js", "css",
-        "pdf", "doc", "docx",
-        "png", "jpg", "jpeg", "webp", "gif",
-    )
-
     val mediaKinds = listOf(
         "covers", "backcovers", "fanart", "screenshots", "videos",
         "marquees", "titlescreens", "manuals", "3dboxes", "physicalmedia", "miximages",
     )
 
-    private fun isRomFile(file: java.io.File): Boolean {
-        val ext = file.extension.lowercase()
-        return ext.isNotBlank() && ext !in excludedExtensions
+    /** normalized game name -> actual ROM file name without the last extension. */
+    private val mediaBaseByGame = mutableMapOf<String, String>()
+
+    override fun indexRoms(roms: Map<String, List<Rom>>) {
+        mediaBaseByGame.clear()
+        for ((system, systemRoms) in roms) {
+            for (rom in systemRoms) {
+                val base = rom.fileName.substringBeforeLast('.', rom.fileName)
+                mediaBaseByGame["${system.lowercase()}|${rom.name.lowercase()}"] = base
+            }
+        }
     }
+
+    private fun mediaBase(system: String, gameName: String): String =
+        mediaBaseByGame["${system.lowercase()}|${gameName.lowercase()}"] ?: gameName
 
     // ------------------------------------------------------------------ scanning
 
@@ -60,7 +60,7 @@ class EsDeAdapter @Inject constructor(
         romDir.listFiles { f -> f.isDirectory }?.forEach { systemDir ->
             val systemId = systemDir.name.lowercase()
             val roms = systemDir.walkTopDown()
-                .filter { it.isFile && isRomFile(it) }
+                .filter { it.isFile && PlatformExtensions.isRom(systemId, it) }
                 .mapNotNull { file ->
                     val ext = file.extension.lowercase()
                     if (ext.isBlank()) return@mapNotNull null
@@ -379,7 +379,10 @@ class EsDeAdapter @Inject constructor(
     ): List<Asset> {
         val kindDir = java.io.File(launcherDir, "downloaded_media/$system/$kind")
         if (!kindDir.isDirectory) return emptyList()
-        return kindDir.listFiles { f -> f.isFile && f.name.startsWith(gameName) }
+        val base = mediaBase(system, gameName)
+        return kindDir.listFiles { f ->
+            f.isFile && (mediaMatches(f.name, base) || mediaMatches(f.name, gameName))
+        }
             ?.sortedBy { it.name }
             ?.map { f -> Asset(kind = kind, url = f.absolutePath, mime = mimeFromExt(f.extension)) }
             .orEmpty()
@@ -395,17 +398,27 @@ class EsDeAdapter @Inject constructor(
             rest.startsWith(" [")
     }
 
-    private fun mediaCandidates(kindDir: java.io.File, gameName: String): List<java.io.File> =
-        kindDir.listFiles { f -> f.isFile && mediaMatches(f.name, gameName) }
+    private fun mediaCandidates(
+        kindDir: java.io.File,
+        base: String,
+        gameName: String,
+    ): List<java.io.File> =
+        kindDir.listFiles { f ->
+            f.isFile && (mediaMatches(f.name, base) || mediaMatches(f.name, gameName))
+        }
             ?.sortedBy { it.name }
             .orEmpty()
 
     /** Prefer the canonical file over Kover's "(N)" copies when backing up. */
     private fun primaryCandidate(
         candidates: List<java.io.File>,
+        base: String,
         gameName: String,
     ): java.io.File? =
-        candidates.firstOrNull { it.nameWithoutExtension.equals(gameName, ignoreCase = true) }
+        candidates.firstOrNull { it.nameWithoutExtension.equals(base, ignoreCase = true) }
+            ?: candidates.firstOrNull {
+                it.nameWithoutExtension.equals(gameName, ignoreCase = true)
+            }
             ?: candidates.minByOrNull { it.name.length }
 
     override suspend fun writeAsset(
@@ -422,9 +435,10 @@ class EsDeAdapter @Inject constructor(
         if (!kindDir.exists() && !kindDir.mkdirs()) return
 
         val ext = MediaExtension.forAsset(asset) { extFromMime(it) }
+        val base = mediaBase(system, gameName)
 
-        val candidates = mediaCandidates(kindDir, gameName)
-        val primary = primaryCandidate(candidates, gameName)
+        val candidates = mediaCandidates(kindDir, base, gameName)
+        val primary = primaryCandidate(candidates, base, gameName)
 
         // Backups are optional (Settings -> Backups); off by default to save space.
         val backupEnabled = settings.settings.first().backupOnChange
@@ -450,7 +464,7 @@ class EsDeAdapter @Inject constructor(
 
         // One file per slot: write the new artwork first, then remove every old
         // copy for this game (other extension, "(N)" duplicate, ...).
-        val target = java.io.File(kindDir, "$gameName.$ext")
+        val target = java.io.File(kindDir, "$base.$ext")
         target.writeBytes(fileBytes)
         candidates.forEach { old ->
             if (old.absolutePath != target.absolutePath && !old.delete()) {
@@ -468,7 +482,8 @@ class EsDeAdapter @Inject constructor(
     ): ByteArray? {
         val launcherDir = resolveToUriFile(launcherDirUri) ?: return null
         val kindDir = java.io.File(launcherDir, "downloaded_media/$system/$kind")
-        val file = primaryCandidate(mediaCandidates(kindDir, gameName), gameName)
+        val base = mediaBase(system, gameName)
+        val file = primaryCandidate(mediaCandidates(kindDir, base, gameName), base, gameName)
             ?: return null
         return file.readBytes()
     }
@@ -491,7 +506,8 @@ class EsDeAdapter @Inject constructor(
         val launcherDir = resolveToUriFile(launcherDirUri) ?: return
         val kindDir = java.io.File(launcherDir, "downloaded_media/$system/$kind")
         kindDir.mkdirs()
-        val file = primaryCandidate(mediaCandidates(kindDir, gameName), gameName)
+        val base = mediaBase(system, gameName)
+        val file = primaryCandidate(mediaCandidates(kindDir, base, gameName), base, gameName)
         file?.writeBytes(fileBytes)
     }
 

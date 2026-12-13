@@ -156,7 +156,7 @@ class LibraryRepository @Inject constructor(
             val cache = runCatching {
                 json.decodeFromString<LibraryCache>(file.readText())
             }.getOrNull() ?: return@withContext null
-            if (cache.version != 4 || cache.romDirUri != romDirUri ||
+            if (cache.version != 5 || cache.romDirUri != romDirUri ||
                 cache.launcherType != launcherType
             ) {
                 return@withContext null
@@ -183,7 +183,7 @@ class LibraryRepository @Inject constructor(
     ) = withContext(Dispatchers.IO) {
             runCatching {
                 val cache = LibraryCache(
-                    version = 4,
+                    version = 5,
                     romDirUri = romDirUri,
                     launcherType = launcherType,
                     scannedAt = java.lang.System.currentTimeMillis(),
