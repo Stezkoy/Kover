@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.ark.kover.core.backup.BackupRepository
 import com.ark.kover.core.launcher.LauncherAdapter
 import com.ark.kover.core.launcher.SwitchableLauncherAdapter
+import com.ark.kover.core.library.LibraryRepository
 import com.ark.kover.core.matcher.NameNormalizer
 import com.ark.kover.core.media.MixImageComposer
 import com.ark.kover.core.model.Asset
@@ -64,6 +65,7 @@ class AutoScrapeSession @Inject constructor(
     private val screenScraper: ScreenScraperScraper,
     private val normalizer: NameNormalizer,
     private val backups: BackupRepository,
+    private val library: LibraryRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
@@ -424,6 +426,8 @@ class AutoScrapeSession @Inject constructor(
                                 if (ok) written++ else failedAssets++
                             }
                         }
+
+                        if (written > 0) library.invalidateCovers()
 
                         if (written > 0 || metadataChanged) {
                             gamesUpdated++

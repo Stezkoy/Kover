@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -141,6 +142,7 @@ fun RomListScreen(
                     RomTile(
                         rom = rom,
                         coverPath = coverPath(rom, repo, settings, context.contentResolver),
+                        revision = repo.coverRevision,
                         onClick = { onRomClick(rom) },
                         focusRequester = if (rom.id == roms.first().id) firstFocus else null,
                     )
@@ -155,6 +157,7 @@ fun RomListScreen(
                     RomRow(
                         rom = rom,
                         coverPath = coverPath(rom, repo, settings, context.contentResolver),
+                        revision = repo.coverRevision,
                         onClick = { onRomClick(rom) },
                         focusRequester = if (rom.id == roms.first().id) firstFocus else null,
                     )
@@ -171,10 +174,11 @@ private fun coverPath(
     settings: AppSettings,
     resolver: android.content.ContentResolver,
 ): String? {
-    var cover by remember(rom.id) {
+    val revision = repo.coverRevision
+    var cover by remember(rom.id, revision) {
         mutableStateOf(if (repo.isCoverKnown(rom)) repo.cachedCover(rom) else null)
     }
-    LaunchedEffect(rom.id, settings.launcherDirUri) {
+    LaunchedEffect(rom.id, settings.launcherDirUri, revision) {
         if (!repo.isCoverKnown(rom) && settings.launcherDirUri.isNotBlank()) {
             cover = repo.resolveCover(rom, resolver, android.net.Uri.parse(settings.launcherDirUri))
         }
@@ -186,6 +190,7 @@ private fun coverPath(
 private fun RomTile(
     rom: Rom,
     coverPath: String?,
+    revision: Int,
     onClick: () -> Unit,
     focusRequester: androidx.compose.ui.focus.FocusRequester?,
 ) {
@@ -196,10 +201,12 @@ private fun RomTile(
         contentPadding = PaddingValues(3.dp),
     ) { focused ->
         Column(modifier = Modifier.fillMaxSize()) {
-            Thumb(
-                model = coverPath,
-                modifier = Modifier.fillMaxWidth().weight(1f),
-            )
+            key(revision) {
+                Thumb(
+                    model = coverPath,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                )
+            }
             Text(
                 text = rom.name,
                 style = MaterialTheme.typography.labelSmall,
@@ -216,6 +223,7 @@ private fun RomTile(
 private fun RomRow(
     rom: Rom,
     coverPath: String?,
+    revision: Int,
     onClick: () -> Unit,
     focusRequester: androidx.compose.ui.focus.FocusRequester?,
 ) {
@@ -230,7 +238,12 @@ private fun RomRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.Gap8),
         ) {
-            Thumb(model = coverPath, modifier = Modifier.width(28.dp).height(38.dp))
+            key(revision) {
+                Thumb(
+                    model = coverPath,
+                    modifier = Modifier.width(28.dp).height(38.dp),
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = rom.name,

@@ -65,6 +65,10 @@ class LibraryRepository @Inject constructor(
     /** rom.relativePath -> cover path (null = checked, no cover). */
     private val coverCache = mutableStateMapOf<String, String>()
 
+    /** Bumped when cached cover paths may be stale, e.g. after an artwork write. */
+    var coverRevision by mutableStateOf(0)
+        private set
+
     val hasData: Boolean get() = snapshot.systems.isNotEmpty()
 
     fun totalRoms(): Int = romsBySystem.values.sumOf { it.size }
@@ -173,7 +177,7 @@ class LibraryRepository @Inject constructor(
             romsBySystem = roms,
         )
         lastScanAt = scannedAt
-        coverCache.clear()
+        invalidateCovers()
     }
 
     private suspend fun saveCache(
@@ -228,7 +232,7 @@ class LibraryRepository @Inject constructor(
     fun clear() {
         snapshot = LibrarySnapshot()
         selectedRom = null
-        coverCache.clear()
+        invalidateCovers()
         lastScanAt = 0L
         loadedLauncherType = null
         loadedRomDirUri = null
@@ -237,7 +241,16 @@ class LibraryRepository @Inject constructor(
 
     /** Drop cached cover paths when the launcher scope changes. */
     fun clearCovers() {
+        invalidateCovers()
+    }
+
+    /**
+     * Drops cached cover paths after an artwork write, so a tile that remembered
+     * "no cover" reloads and shows the newly created file.
+     */
+    fun invalidateCovers() {
         coverCache.clear()
+        coverRevision++
     }
 
     companion object {

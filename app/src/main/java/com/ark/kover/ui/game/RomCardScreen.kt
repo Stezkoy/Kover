@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -203,8 +204,14 @@ fun RomCardScreen(
     val rom = repo.selectedRom
     val launcherDirUri = settings.launcherDirUri
     val slotKinds = EsDeSlots.kindsFor(settings.launcherType, rom?.system)
+    val coverRevision = repo.coverRevision
 
-    LaunchedEffect(rom?.id, launcherDirUri, settings.launcherType) {
+    LaunchedEffect(
+        rom?.id,
+        launcherDirUri,
+        settings.launcherType,
+        coverRevision,
+    ) {
         if (rom != null && launcherDirUri.isNotBlank()) {
             viewModel.load(context.contentResolver, Uri.parse(launcherDirUri), rom, slotKinds)
         }
@@ -275,7 +282,9 @@ fun RomCardScreen(
                 verticalArrangement = Arrangement.spacedBy(Dimens.Gap6),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Gap8)) {
-                    Thumb(model = coverPath, modifier = Modifier.width(74.dp).height(104.dp))
+                    key(coverRevision) {
+                        Thumb(model = coverPath, modifier = Modifier.width(74.dp).height(104.dp))
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = rom.name,
@@ -393,13 +402,15 @@ fun RomCardScreen(
                             contentPadding = PaddingValues(3.dp),
                         ) { focused ->
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                MediaThumb(
-                                    kind = kind,
-                                    model = list.firstOrNull()?.url,
-                                    modifier = Modifier.fillMaxWidth().weight(1f),
-                                    fallbackModel = viewModel.assets[EsDeSlots.SCREENSHOTS]
-                                        ?.firstOrNull()?.url,
-                                )
+                                key(coverRevision) {
+                                    MediaThumb(
+                                        kind = kind,
+                                        model = list.firstOrNull()?.url,
+                                        modifier = Modifier.fillMaxWidth().weight(1f),
+                                        fallbackModel = viewModel.assets[EsDeSlots.SCREENSHOTS]
+                                            ?.firstOrNull()?.url,
+                                    )
+                                }
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                                     verticalAlignment = Alignment.CenterVertically,

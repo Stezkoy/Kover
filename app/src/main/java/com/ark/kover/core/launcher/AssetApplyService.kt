@@ -2,6 +2,7 @@ package com.ark.kover.core.launcher
 
 import android.content.Context
 import android.net.Uri
+import com.ark.kover.core.library.LibraryRepository
 import com.ark.kover.core.model.Asset
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -10,6 +11,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -29,6 +31,7 @@ class AssetApplyService @Inject constructor(
     @ApplicationContext private val context: Context,
     private val switchable: SwitchableLauncherAdapter,
     private val httpClient: OkHttpClient,
+    private val library: LibraryRepository,
 ) {
     data class Result(
         val system: String,
@@ -70,6 +73,10 @@ class AssetApplyService @Inject constructor(
                 "AssetApply",
                 "apply ${if (ok) "done" else "failed"}: $system/$gameName -> $kind",
             )
+            if (ok) {
+                // The ROM list remembers "no cover" misses; the new file must clear them.
+                withContext(Dispatchers.Main) { library.invalidateCovers() }
+            }
             _results.tryEmit(Result(system, gameName, kind, ok))
         }
     }
